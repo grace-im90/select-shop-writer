@@ -115,8 +115,30 @@
       dialog.showModal();
     });
   }
+  function promptSalePrice(p) {
+    let input = String(amount(read(p).actual) ?? planned(p));
+    while (true) {
+      const answer = window.prompt("얼마에 판매하셨나요?\n네고한 경우 실제 판매금액을 수정해 주세요. (원)", input);
+      if (answer === null) return null;
+      const cleaned = answer.trim().replace(/,/g, "").replace(/원$/, "").trim();
+      const value = Number(cleaned);
+      if (/^\d+$/.test(cleaned) && Number.isSafeInteger(value) && value >= 0) return value;
+      input = answer;
+      window.alert("0 이상의 정수 금액을 입력해 주세요.");
+    }
+  }
+  function confirmSale(p) {
+    const actual = promptSalePrice(p);
+    if (actual === null) return null;
+    return {...read(p), planned:planned(p), actual, date:dateKey(now())};
+  }
   async function change(p) {
-    const f = await edit(p);
+    let f;
+    if (sold(p) && amount(read(p).actual) === null) {
+      const actual = promptSalePrice(p);
+      if (actual === null) return;
+      f = {...read(p), planned:planned(p), actual, date:dateKey(soldAt(p)) || dateKey(now())};
+    } else f = await edit(p);
     if (!f) return;
     try {
       if (window.SelectCloud?.user) {
@@ -147,5 +169,5 @@
     }, 300000);
   }
   styles();
-  window.SelectFinance = {dashboard, edit, change, read, planned, money};
+  window.SelectFinance = {dashboard, edit, change, confirmSale, read, planned, money};
 })();

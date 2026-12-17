@@ -78,7 +78,7 @@
   <script src="../title-copy.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://grace-im90.github.io/select-shop-writer/cloud.js?v=30"></script>
-  <script src="./finance.js?v=2"></script>
+  <script src="./finance.js?v=3"></script>
   <script>
     const $=id=>document.getElementById(id);let saved=[],mode="saved",page=1;const pageSize=50,uploadSites=[["carrot","당근"],["bunjang","번개장터"],["fruits","후르츠"]];
     function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
@@ -97,12 +97,16 @@
     function saveLocalSavedProduct(updated){const list=JSON.parse(localStorage.getItem("select-saved-products")||"[]"),pos=list.findIndex(item=>String(item.id)===String(updated.id));if(pos>=0)list[pos]=updated;else list.unshift(updated);localStorage.setItem("select-saved-products",JSON.stringify(list))}
     async function markSold(index){
       const current=saved[index];if(!current)return;
-      const finance=await SelectFinance.edit(current,true);if(!finance)return;
+      const finance=SelectFinance.confirmSale(current);if(!finance)return;
       const soldAt=new Date(finance.date+"T12:00:00+09:00").toISOString();
       const patch={__soldAt:soldAt,__status:"sold",__finance:finance};
       const updated={...current,soldAt,measurements:{...measurementsOf(current),...patch},updatedAt:new Date().toISOString()};
       try{
-        if(window.SelectCloud&&SelectCloud.user)await SelectCloud.updateSavedMetadata(current.id,patch);
+        if(window.SelectCloud&&SelectCloud.user){
+          const result=await SelectCloud.updateSavedMetadata(current.id,patch);
+          if(result?.measurements?.__finance?.actual==null || Number(result.measurements.__finance.actual)!==finance.actual)
+            throw new Error("판매금액 저장을 확인하지 못했습니다. 새로고침 후 확인해 주세요.");
+        }
         else saveLocalSavedProduct(updated);
         await loadSaved();
       }catch(error){alert(error.message||"판매완료 처리하지 못했습니다.")}
