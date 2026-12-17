@@ -249,7 +249,7 @@
       const owner = currentUser.id;
       if (indexRequests.has(owner)) return indexRequests.get(owner);
       const request = (async () => {
-        const keys = ["__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
+        const keys = ["__finance", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
         const selection = ["id", "brand", "name", "product_type", "size", "condition", "price", "created_at", "updated_at",
           ...keys.map(key => `m_${key.slice(2)}:measurements->${key}`)].join(",");
         const { data, error } = await requestWithTimeout(client.from("saved_products").select(selection).order("created_at", { ascending: false }).order("id", { ascending: false }));
