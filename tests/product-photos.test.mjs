@@ -75,6 +75,9 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
   w.supabase={createClient:()=>({from:()=>query(),auth:{getSession:async()=>({data:{session:local?null:{user:{id:'owner',email:'test@example.invalid'}}}}),onAuthStateChange(){}}})};
   w.eval(source('cloud-core.js'));w.eval(source('cloud-patches.js'));
   w.eval(source('products/storage.js'));
+  w.eval(source('products/finance.js'));
+  // Simulate confirming the sale dialog in tests of product storage.
+  w.SelectFinance.edit=async p=>({planned:w.SelectFinance.planned(p),actual:w.SelectFinance.planned(p),date:'2026-12-17'});
   if(file==='index.html')w.eval(source('product-editor.js'));
   const context=dom.getInternalVMContext();
   for(const script of w.document.querySelectorAll('script:not([src])'))new Script(script.textContent).runInContext(context);
