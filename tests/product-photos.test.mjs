@@ -32,7 +32,7 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
   const w=dom.window, db=new Map(rows.map(row=>[String(row.id),clone(row)])), requests=[], alerts=[];
   let failRead=false, delayImages=null;
   w.AbortController=AbortController;
-  w.alert=message=>alerts.push(message);w.confirm=()=>true;
+  w.alert=message=>alerts.push(message);w.confirm=()=>true;w.prompt=(_message,initial)=>initial;
   w.TextDecoder=TextDecoder;w.TextEncoder=TextEncoder;w.scrollTo=()=>{};
   w.IntersectionObserver=class {
     constructor(callback){this.callback=callback;}
