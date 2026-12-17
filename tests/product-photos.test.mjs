@@ -255,3 +255,35 @@ test('local writing and list editing preserve old numbers and locations and neve
   const edited=JSON.parse(b.w.localStorage.getItem('select-saved-products'))[0];assert.equal(edited.measurements.__productCode,'S901');assert.equal(edited.measurements.__storageLocation,'1호점');
   await a.close();await b.close();
 });
+
+test('dashboard uses purchase and sale months independently and preserves photos on edits',async()=>{
+  const r=fixture(1);
+  r.measurements.__soldAt='2026-12-02T03:00:00Z';
+  r.measurements.__finance={cost:13000,planned:35000,actual:30000,fee:1000,purchaseDate:'2026-11-30'};
+  const second=fixture(2);
+  second.measurements.__finance={cost:7000};
+  const a=harness([r,second],{file:'finance/index.html'});
+  try{
+    a.run(source('finance/dashboard.js'));
+    await until(()=>!a.el('board').hidden);
+    const choose=value=>{
+      a.el('month').value=value;
+      a.el('month').dispatchEvent(new a.w.Event('change'));
+    };
+    const amounts=()=>[...a.el('cards').querySelectorAll('b')].map(b=>b.textContent);
+    choose('2026-12');
+    assert.deepEqual(amounts(),['30,000원','0원','16,000원','35,000원']);
+    assert.match(a.el('notice').textContent,/7,000원/);
+    choose('2026-11');
+    assert.deepEqual(amounts(),['0원','13,000원','—','35,000원']);
+    a.el('tabs').querySelector('[data-tab="1"]').click();
+    a.w.SelectFinance.edit=async p=>({...a.w.SelectFinance.read(p),vendor:'테스트',cost:14000,date:'2026-12-02'});
+    a.el('rows').querySelector('[data-edit]').click();
+    await until(()=>amounts()[1]==='14,000원');
+    assert.deepEqual(a.db.get('1').measurements.__productImage,photo);
+    assert.equal(a.db.get('1').measurements.__finance.vendor,'테스트');
+    a.el('refresh').click();await tick();
+    choose('2026-12');
+    assert.equal(amounts()[2],'15,000원');
+  }finally{await a.close();}
+});

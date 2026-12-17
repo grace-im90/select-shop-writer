@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>매출·매입 대시보드 | 셀렉상회</title>
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="dashboard.css?v=35">
+</head>
+<body>
+<header><div class="wrap header">
+  <a class="brand" href="../products/?app=35"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
+  <nav><a href="../?app=35&new=1">판매글 작성</a><a href="../products/?app=35">상품 목차</a><a href="../products/sold/?app=35">판매완료</a><a href="./?app=35" aria-current="page">매출·매입</a></nav>
+  <button id="refresh" aria-label="데이터 새로고침"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg>새로고침</button>
+</div></header>
+<main class="wrap">
+  <section class="account">
+    <span id="cloudStatus" role="status">데이터 확인 중…</span>
+    <input id="cloudEmail" type="email" placeholder="이메일" aria-label="이메일" autocomplete="email">
+    <input id="cloudPassword" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
+    <button id="cloudLogin">로그인</button><button id="cloudLogout" class="hidden">로그아웃</button>
+  </section>
+  <div class="heading">
+    <h1>매출·매입 대시보드</h1>
+    <div class="dates">
+      <button id="prev" aria-label="이전 달">‹</button>
+      <input type="month" id="month" aria-label="조회 월">
+      <button id="next" aria-label="다음 달">›</button>
+      <button id="today">이번 달</button><button id="all">전체 기간</button>
+    </div>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="board" hidden>
+    <section class="cards" id="cards" aria-label="핵심 지표"></section>
+    <section class="panels">
+      <article><div class="line"><h2>매출·매입 추이</h2><div class="legend"><span>매출</span><span>매입</span></div></div>
+        <div id="plot"></div><div id="hover" aria-live="polite"></div>
+      </article>
+      <article><div class="line"><h2>판매 손익</h2><small id="coverage"></small></div><div id="breakdown"></div></article>
+    </section>
+    <div class="notice" id="notice"></div>
+    <section class="ledger">
+      <div class="line"><h2>거래 내역</h2><button id="download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 내려받기</button></div>
+      <div class="toolbar"><div id="tabs"></div><input type="search" id="search" placeholder="상품명, 품번, 매입처 검색" aria-label="상품명, 품번, 매입처 검색"></div>
+      <p id="scope"></p>
+      <div class="table-scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+      <div id="empty" hidden></div>
+      <div class="pager"><button id="back">이전</button><span id="page"></span><button id="more">다음</button></div>
+    </section>
+    <details><summary>금액 계산 기준</summary>
+      <p>매출은 판매일과 실제 판매금액을 기준으로 합니다. 네고 금액은 판매 예정가에서 실제 판매가를 뺀 할인액으로, 매출에서 다시 차감하지 않습니다.</p>
+      <p>매입액은 매입일 기준입니다. 매입일이 없는 금액은 전체 기간에만 포함됩니다. 판매 예정액과 재고 매입가는 현재 판매중인 전체 상품 기준입니다.</p>
+      <p>판매이익은 실제 판매가와 매입가가 모두 있는 상품의 매출에서 해당 원가와 수수료·배송비를 뺀 값입니다. 미입력 수수료·배송비는 0원으로 계산합니다. 임대료와 세금 등은 포함하지 않습니다.</p>
+    </details>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../cloud.js?v=35"></script>
+<script src="../products/finance.js?v=35"></script>
+<script src="dashboard.js?v=35"></script>
+</body></html>

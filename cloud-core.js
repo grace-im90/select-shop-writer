@@ -252,8 +252,15 @@
         const keys = ["__finance", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
         const selection = ["id", "brand", "name", "product_type", "size", "condition", "price", "created_at", "updated_at",
           ...keys.map(key => `m_${key.slice(2)}:measurements->${key}`)].join(",");
-        const { data, error } = await requestWithTimeout(client.from("saved_products").select(selection).order("created_at", { ascending: false }).order("id", { ascending: false }));
-        if (error) throw error;
+        const data = [];
+        for (;;) {
+          const query = client.from("saved_products").select(selection).order("created_at", { ascending: false }).order("id", { ascending: false });
+          const result = await requestWithTimeout(query.range(data.length, data.length + 499));
+          if (result.error) throw result.error;
+          if (currentUser?.id !== owner) throw new Error("로그인 계정이 변경되었습니다.");
+          data.push(...result.data);
+          if (result.data.length < 500) break;
+        }
         return data.map(row => {
           const measurements = {};
           keys.forEach(key => { if (row[`m_${key.slice(2)}`] != null) measurements[key] = row[`m_${key.slice(2)}`]; });
