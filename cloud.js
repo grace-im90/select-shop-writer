@@ -4,7 +4,7 @@
   function writeScript(path) {
     document.write('<script src="' + path + '"><\/script>');
   }
-  writeScript(base + "/cloud-core.js?v=9");
+  writeScript(base + "/cloud-core.js?v=10");
   writeScript(base + "/cloud-patches.js?v=6");
   if (/\/products(?:\/sold)?\/?$/.test(location.pathname)) {
     writeScript(base + "/products/storage.js?v=1");
@@ -14,3 +14,4 @@
     writeScript(base + "/products/management.js?v=14");
   }
 })();
+

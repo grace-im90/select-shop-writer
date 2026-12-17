@@ -109,7 +109,7 @@
     };
   }
 
-  const savedIndexKeys = ["length", "shoulder", "chest", "sleeve", "waist", "hip", "thigh", "rise", "hem", "__draft", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__brand", "__name", "__productType", "__size", "__condition", "__price", "__description", "__notice", "__instagramCaption", "__finalText", "__savedVersion", "__bunjangSettings", "__bunjangExport", "__bunjangPhotoCount"];
+  const savedIndexKeys = ["__finance", "length", "shoulder", "chest", "sleeve", "waist", "hip", "thigh", "rise", "hem", "__draft", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__brand", "__name", "__productType", "__size", "__condition", "__price", "__description", "__notice", "__instagramCaption", "__finalText", "__savedVersion", "__bunjangSettings", "__bunjangExport", "__bunjangPhotoCount"];
   const savedIndexSelect = ["id", "brand", "name", "product_type", "size", "condition", "price", "description", "created_at", "updated_at", ...savedIndexKeys.map(key => {
     const alias = "m_" + key.replace(/^__/, "");
     return `${alias}:measurements->${key}`;
@@ -338,7 +338,7 @@
     const incoming = normalizeMeasurements(product.measurements);
     const stored = normalizeMeasurements(existing?.measurements);
     const measurements = product._summary ? { ...stored, ...incoming } : { ...incoming };
-    for (const key of ["__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
+    for (const key of ["__finance", "__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
       if (!Object.prototype.hasOwnProperty.call(incoming, key) && Object.prototype.hasOwnProperty.call(stored, key)) measurements[key] = stored[key];
     }
     // A missing image in a summary is not an instruction to delete the original.
@@ -528,7 +528,7 @@
       const body = document.getElementById("tableBody");
       if (!head || !body) return;
       const headers = [...head.querySelectorAll("th")];
-      const isSavedTable = head.textContent.includes("관리 가격");
+      const isSavedTable = /관리 가격|판매 예정가|실제 판매가/.test(head.textContent);
       if (isSavedTable && !head.querySelector("[data-upload-sites-head]")) {
         const existingUploadHeader = headers.find(header => header.textContent.trim() === "업로드 확인");
         if (existingUploadHeader) existingUploadHeader.dataset.uploadSitesHead = "";
@@ -633,3 +633,4 @@
     updateAuthUI(error.message || "클라우드 연결을 확인하지 못했습니다.");
   });
 })();
+
