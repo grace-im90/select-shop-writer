@@ -1,0 +1,24 @@
+.backup{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;margin-bottom:18px}
+.backup p{margin-top:5px;color:var(--muted);word-break:keep-all}
+.backup .badge{font-size:13px;vertical-align:middle;margin-left:4px}
+#download{min-height:43px;padding-inline:18px}
+#records{margin-bottom:40px}
+#tabs span{font-weight:500}
+#rows .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto}
+#rows .row h3{margin-bottom:0}
+.changes{font-size:13px;overflow-wrap:anywhere;color:var(--muted);display:grid;gap:4px}
+.change{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.change>span:first-child{min-width:75px}
+.change b{color:var(--ink)}
+.change .amount-new{color:var(--blue)}
+#rows button{min-height:40px}
+@media(max-width:760px){
+  .backup{display:block;padding:16px;font-size:13px;margin-bottom:12px}
+  #download{margin-top:14px;width:100%}
+  .filters{display:grid;grid-template-columns:1fr 1fr}
+  .filters input,.filters select{width:100%}
+  .filters input{grid-column:1/-1}
+  #rows .row{grid-template-columns:minmax(0,1fr) auto}
+  .changes{grid-column:1/-1}
+  .row button{grid-column:2;grid-row:1}
+}

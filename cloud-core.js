@@ -23,19 +23,22 @@
     return "S" + String(highest + 1).padStart(3, "0");
   }
 
-  function saveWithNewProductCode(measurements, persist) {
+  function saveWithNewProductCode(measurements, persist, owner, keepAvailableCode = false) {
     // Include sold products and serialize allocation through the completed write.
     const next = codeSaveQueue.catch(() => {}).then(async () => {
       const codes = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await client.from("saved_products")
+        checkOwner(owner);
+        const { data, error } = await requestWithTimeout(client.from("saved_products")
           .select("id,m_productCode:measurements->__productCode")
-          .order("id", { ascending: true }).range(offset, offset + 999);
+          .order("id", { ascending: true }).range(offset, offset + 999));
         if (error) throw error;
         codes.push(...data.map(row => row.m_productCode || ""));
         if (data.length < 1000) break;
       }
-      measurements.__productCode = nextProductCode(codes);
+      const original = String(measurements.__productCode || "").trim();
+      measurements.__productCode = keepAvailableCode && original && !codes.includes(original)
+        ? original : nextProductCode(codes);
       return persist();
     });
     codeSaveQueue = next;
@@ -96,6 +99,7 @@
     }
     return {
       id: row.id,
+      _owner: currentUser?.id,
       brand: row.brand || "",
       name: row.name || "",
       productType: row.product_type || "상의",
@@ -109,19 +113,20 @@
     };
   }
 
-  const savedIndexKeys = ["__finance", "length", "shoulder", "chest", "sleeve", "waist", "hip", "thigh", "rise", "hem", "__draft", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__brand", "__name", "__productType", "__size", "__condition", "__price", "__description", "__notice", "__instagramCaption", "__finalText", "__savedVersion", "__bunjangSettings", "__bunjangExport", "__bunjangPhotoCount"];
-  const savedIndexSelect = ["id", "brand", "name", "product_type", "size", "condition", "price", "description", "created_at", "updated_at", ...savedIndexKeys.map(key => {
-    const alias = "m_" + key.replace(/^__/, "");
-    return `${alias}:measurements->${key}`;
-  })].join(",");
+  const ledgerKeys = ["__kind", "__deletedAt", "__history", "__returns", "__expense", "__finance",
+    "__importKey", "__importVersion", "__purchaseRegisteredAt", "__revision"];
+  const summaryKeys = [...ledgerKeys, "__productCode", "__storageLocation", "__uploadSites", "__soldAt",
+    "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
+  const savedIndexKeys = [...summaryKeys, "length", "shoulder", "chest", "sleeve", "waist", "hip",
+    "thigh", "rise", "hem", "__draft", "__brand", "__name", "__productType", "__size", "__condition",
+    "__price", "__description", "__notice", "__instagramCaption", "__finalText", "__savedVersion", "__bunjangSettings"];
 
-  function savedIndexFromRow(row) {
-    const measurements = {};
-    savedIndexKeys.forEach(key => {
-      const alias = "m_" + key.replace(/^__/, "");
-      if (row[alias] !== undefined && row[alias] !== null) measurements[key] = row[alias];
-    });
-    return savedFromRow({ ...row, measurements });
+  function checkOwner(owner) {
+    if (!owner || currentUser?.id !== owner) throw new Error("로그인 계정이 변경되었습니다. 새로고침 후 다시 확인해 주세요.");
+  }
+
+  function conflict() {
+    return new Error("다른 곳에서 상품을 수정했습니다. 새로고침 후 최신 내용을 확인해 주세요.");
   }
 
   function catalogFromRow(row) {
@@ -245,36 +250,41 @@
   async function listSaved(options = {}) {
     await ready();
     if (!currentUser) return null;
-    if (options.summary) {
-      const owner = currentUser.id;
-      if (indexRequests.has(owner)) return indexRequests.get(owner);
-      const request = (async () => {
-        const keys = ["__finance", "__productCode", "__storageLocation", "__uploadSites", "__soldAt", "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
-        const selection = ["id", "brand", "name", "product_type", "size", "condition", "price", "created_at", "updated_at",
-          ...keys.map(key => `m_${key.slice(2)}:measurements->${key}`)].join(",");
-        const data = [];
-        for (;;) {
-          const query = client.from("saved_products").select(selection).order("created_at", { ascending: false }).order("id", { ascending: false });
-          const result = await requestWithTimeout(query.range(data.length, data.length + 499));
-          if (result.error) throw result.error;
-          if (currentUser?.id !== owner) throw new Error("로그인 계정이 변경되었습니다.");
-          data.push(...result.data);
-          if (result.data.length < 500) break;
-        }
-        return data.map(row => {
+    const owner = currentUser.id;
+    const summary = Boolean(options.summary);
+    const key = JSON.stringify([owner, summary, Boolean(options.ledger)]);
+    if (indexRequests.has(key)) return indexRequests.get(key);
+    const request = (async () => {
+      const keys = summary ? summaryKeys : savedIndexKeys;
+      const selection = ["id", "brand", "name", "product_type", "size", "condition", "price",
+        "created_at", "updated_at", ...(summary ? [] : ["description"]),
+        ...keys.map(k => `m_${k.replace(/^__/, "")}:measurements->${k}`)].join(",");
+      const products = [];
+      // Always advance by raw server rows, even when a whole page is pending or archived.
+      for (let offset = 0; ; offset += 500) {
+        const query = client.from("saved_products").select(selection)
+          .order(summary ? "created_at" : "updated_at", { ascending: false }).order("id", { ascending: false });
+        const { data, error } = await requestWithTimeout(query.range(offset, offset + 499));
+        if (error) throw error;
+        checkOwner(owner);
+        for (const row of data) {
           const measurements = {};
-          keys.forEach(key => { if (row[`m_${key.slice(2)}`] != null) measurements[key] = row[`m_${key.slice(2)}`]; });
-          return { id: row.id, brand: row.brand, name: row.name, productType: row.product_type,
-            size: row.size, condition: row.condition, price: row.price, createdAt: row.created_at,
-            updatedAt: row.updated_at, measurements, _summary: true };
-        });
-      })();
-      indexRequests.set(owner, request);
-      try { return await request; } finally { if (indexRequests.get(owner) === request) indexRequests.delete(owner); }
-    }
-    const { data, error } = await requestWithTimeout(client.from("saved_products").select(savedIndexSelect).order("updated_at", { ascending: false }));
-    if (error) throw error;
-    return data.map(savedIndexFromRow);
+          for (const k of keys) {
+            const value = row[`m_${k.replace(/^__/, "")}`];
+            if (value != null) measurements[k] = value;
+          }
+          if (!options.ledger && (measurements.__deletedAt || ["purchase", "expense"].includes(measurements.__kind))) continue;
+          products.push(summary
+            ? { id: row.id, brand: row.brand, name: row.name, productType: row.product_type,
+                size: row.size, condition: row.condition, price: row.price, createdAt: row.created_at,
+                updatedAt: row.updated_at, measurements, _summary: true, _owner: owner }
+            : savedFromRow({ ...row, measurements }));
+        }
+        if (data.length < 500) return products;
+      }
+    })();
+    indexRequests.set(key, request);
+    try { return await request; } finally { if (indexRequests.get(key) === request) indexRequests.delete(key); }
   }
 
   async function listSavedImages(ids) {
@@ -310,8 +320,11 @@
   async function getSaved(id) {
     await ready();
     if (!currentUser) return null;
+    const owner = currentUser.id;
     const { data, error } = await requestWithTimeout(client.from("saved_products").select("*").eq("id", id).single());
+    checkOwner(owner);
     if (error) throw error;
+    if (!data) throw new Error("원본을 찾지 못했습니다. 새로고침 후 확인해 주세요.");
     return savedFromRow(data);
   }
 
@@ -325,29 +338,60 @@
   }
 
   function saveSaved(product) {
-    return serializeSave(product.id, () => saveSavedNow(product));
+    const owner = product._expectedOwner ?? product._owner ?? currentUser?.id;
+    return serializeSave(product.id, () => saveSavedNow(product, null, owner));
   }
 
-  async function updateSavedMetadata(id, changes) {
-    return serializeSave(id, async () => {
-      const existing = await getSaved(id);
-      if (!existing) throw new Error("상품 원본을 확인하지 못해 저장을 중단했습니다.");
+  function updateSavedMetadata(id, changes) {
+    return patchLedger({ id }, changes);
+  }
+
+  // Read the original with photos, then update only after checking the editor's
+  // snapshot and guarding the database write with that same version.
+  function patchLedger(product, changes, top = {}) {
+    const owner = product._expectedOwner ?? product._owner ?? currentUser?.id;
+    return serializeSave(product.id, async () => {
+      await ready();
+      checkOwner(owner);
+      const existing = await getSaved(product.id);
+      checkOwner(owner);
+      const expected = product._expectedUpdatedAt ?? product.updatedAt;
+      if (!existing || (expected != null && existing.updatedAt !== expected)) throw conflict();
       const patch = typeof changes === "function" ? changes(existing.measurements) : changes;
-      return saveSavedNow({ ...existing, measurements: { ...existing.measurements, ...patch } }, existing);
+      const measurements = { ...existing.measurements, ...patch };
+      const fields = { ...top };
+      const price = top.price ?? patch.__finance?.planned;
+      if (price != null) {
+        fields.price = price;
+        if (measurements.__finance) measurements.__finance = { ...measurements.__finance, planned: price };
+      }
+      for (const key of ["name", "brand", "price", "productType", "size", "condition", "description"]) {
+        if (fields[key] === undefined) continue;
+        measurements["__" + key] = fields[key];
+        if (measurements.__draft) measurements.__draft = { ...measurements.__draft, [key]: fields[key] };
+      }
+      const result = await saveSavedNow({ ...existing, ...fields, id: existing.id, measurements }, existing, owner);
+      if (!result?.id) throw conflict();
+      return result;
     });
   }
 
-  async function saveSavedNow(product, original = null) {
+  async function saveSavedNow(product, original, expectedOwner) {
     await ready();
-    if (!currentUser) return null;
-    const isExisting = product.id && String(product.id).length < 13;
+    if (!currentUser && !expectedOwner) return null;
+    const owner = expectedOwner ?? currentUser?.id;
+    checkOwner(owner);
+    const isExisting = Boolean(original || (product.id && String(product.id).length < 13));
     const existing = original || (isExisting ? await getSaved(product.id) : null);
+    checkOwner(owner);
+    if (isExisting && (!existing || (product._expectedUpdatedAt != null && existing.updatedAt !== product._expectedUpdatedAt))) throw conflict();
     const incoming = normalizeMeasurements(product.measurements);
     const stored = normalizeMeasurements(existing?.measurements);
     const measurements = product._summary ? { ...stored, ...incoming } : { ...incoming };
-    for (const key of ["__finance", "__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
+    for (const key of [...ledgerKeys, "__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
       if (!Object.prototype.hasOwnProperty.call(incoming, key) && Object.prototype.hasOwnProperty.call(stored, key)) measurements[key] = stored[key];
     }
+    measurements.__revision = (Number(stored.__revision ?? incoming.__revision) || 0) + 1;
     // A missing image in a summary is not an instruction to delete the original.
     if (Object.prototype.hasOwnProperty.call(incoming, "__productImage")) {
       if (incoming.__productImage === null) {
@@ -367,23 +411,107 @@
       price: product.price,
       description: product.description,
       measurements,
-      updated_at: new Date().toISOString()
+      updated_at: new Date(Math.max(Date.now(), (Date.parse(existing?.updatedAt) || 0) + 1)).toISOString()
     };
     const persist = async () => {
-      const query = isExisting
-        ? client.from("saved_products").update(payload).eq("id", product.id).select().single()
-        : client.from("saved_products").insert(payload).select().single();
-      const { data, error } = await query;
+      checkOwner(owner);
+      let query;
+      if (isExisting) {
+        query = client.from("saved_products").update(payload).eq("id", product.id);
+        if (existing.updatedAt != null) query = query.eq("updated_at", existing.updatedAt);
+      } else {
+        query = client.from("saved_products").insert({ ...payload, user_id: owner });
+      }
+      const { data, error } = await requestWithTimeout(query.select().single());
+      checkOwner(owner);
+      if (isExisting && error?.code === "PGRST116") throw conflict();
       if (error) throw error;
+      if (!data?.id) throw conflict();
+      indexRequests.clear();
       return savedFromRow(data);
     };
+    if (measurements.__kind === "expense") {
+      delete measurements.__productCode;
+      return persist();
+    }
     const existingCode = String(stored.__productCode || "").trim();
     if (existingCode) {
       // A product keeps its number through sale, restore, edits and photo changes.
       measurements.__productCode = existingCode;
       return persist();
     }
-    return saveWithNewProductCode(measurements, persist);
+    return saveWithNewProductCode(measurements, persist, owner, Boolean(measurements.__importKey));
+  }
+
+  // A local change between attempts must not be mistaken for an earlier
+  // successful transfer, even if that editor didn't update the timestamp.
+  async function importVersion(product) {
+    const source = JSON.stringify(product);
+    if (window.crypto?.subtle && typeof TextEncoder !== "undefined") {
+      const bytes = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+      return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+    // Older non-HTTPS environments have no Web Crypto. Keep a bounded,
+    // exact marker for small records and decline larger transfers safely.
+    if (source.length > 4096) throw new Error("안전한 연결에서 장부를 동기화해 주세요.");
+    return source;
+  }
+
+  async function importLocal(products) {
+    await ready();
+    const owner = currentUser?.id;
+    checkOwner(owner);
+    const keys = new Set();
+    const prepared = await Promise.all(products.map(async product => {
+      const m = normalizeMeasurements(product.measurements);
+      const key = String(m.__importKey || "").trim();
+      if (!key || keys.has(key)) throw new Error("동기화할 상품의 고유번호를 확인해 주세요.");
+      keys.add(key);
+      const version = await importVersion(product);
+      const measurements = { ...m, __importKey: key, __importVersion: version };
+      if (product.soldAt && !m.__soldAt) measurements.__soldAt = product.soldAt;
+      return { ...product, id: null, measurements };
+    }));
+    if (!prepared.length) return [];
+    const execute = async () => {
+      checkOwner(owner);
+      // Use a fresh projection for each retry. A previous insert may have
+      // succeeded even if the connection was lost before its response arrived.
+      const imported = new Map();
+      for (let offset = 0; ; offset += 500) {
+        const query = client.from("saved_products").select("id,m_importKey:measurements->__importKey,m_importVersion:measurements->__importVersion")
+          .order("id", { ascending: true }).range(offset, offset + 499);
+        const { data, error } = await requestWithTimeout(query);
+        if (error) throw error;
+        checkOwner(owner);
+        for (const row of data) {
+          if (!keys.has(row.m_importKey)) continue;
+          if (imported.has(row.m_importKey)) throw new Error("이미 중복된 기록이 있습니다. 원본을 보관했습니다.");
+          imported.set(row.m_importKey, row);
+        }
+        if (data.length < 500) break;
+      }
+      const results = [];
+      for (const product of prepared) {
+        checkOwner(owner);
+        const key = product.measurements.__importKey;
+        const previous = imported.get(key);
+        if (previous && previous.m_importVersion !== product.measurements.__importVersion) {
+          throw new Error(`‘${product.name || "상품"}’ 기록이 동기화 도중 변경되었습니다. 브라우저 원본과 클라우드를 확인해 주세요.`);
+        }
+        const confirmed = previous ? await getSaved(previous.id) : await saveSavedNow(product, null, owner);
+        checkOwner(owner);
+        if (!confirmed?.id || confirmed.measurements?.__importKey !== key) {
+          throw new Error("동기화 결과를 확인하지 못했습니다. 원본을 보관했습니다.");
+        }
+        results.push(confirmed);
+      }
+      return results;
+    };
+    const lock = "select-shop-import-" + owner;
+    return serializeSave(lock, () => window.navigator?.locks?.request
+      ? window.navigator.locks.request(lock, execute)
+      : execute());
   }
 
   async function deleteSaved(id) {
@@ -628,6 +756,8 @@
     getSaved,
     saveSaved,
     updateSavedMetadata,
+    patchLedger,
+    importLocal,
     deleteSaved,
     listCatalog,
     syncCatalog,

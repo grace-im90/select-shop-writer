@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>매입 장부 | 셀렉상회</title>
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="./purchases.css?v=36">
+</head>
+<body>
+<header>
+  <div class="wrap header">
+    <a class="brand" href="../products/?app=36"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
+    <nav aria-label="주요 메뉴">
+      <a href="../?app=36&amp;new=1">판매글 작성</a>
+      <a href="../products/?app=36">상품 목차</a>
+      <a href="../products/sold/?app=36">판매완료</a>
+      <a href="./?app=36" aria-current="page">매입 장부</a>
+      <a href="../finance/?app=36">매출·매입</a>
+      <a href="../records/?app=36">기록·백업</a>
+    </nav>
+    <button id="refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg>새로고침</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="account" aria-label="저장 위치">
+    <span id="cloudStatus" role="status">저장 위치를 확인하고 있습니다.</span>
+    <input id="cloudEmail" type="email" placeholder="이메일" aria-label="이메일" autocomplete="email">
+    <input id="cloudPassword" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
+    <button id="cloudLogin" class="primary">로그인</button><button id="cloudLogout" class="hidden">로그아웃</button>
+  </section>
+  <div class="heading">
+    <h1>매입 장부</h1>
+    <a href="#purchases" id="jump">등록 대기 보기 ↓</a>
+  </div>
+  <p class="lead">매입한 상품을 한 점씩 기록하세요. 촬영 후 목록에서 <b>판매글 작성</b>을 누르면 매입 정보가 이어집니다.</p>
+  <div id="message" role="status"></div>
+  <div class="columns">
+    <section class="panel compose">
+      <h2>빠른 매입 기록</h2>
+      <form id="addPurchase">
+        <fieldset disabled>
+          <div id="fields">
+            <label class="item-label">상품명 또는 특징
+              <input name="item" placeholder="예) 오른쪽 소매에 자수가 있는 남색 니트" autocomplete="off" maxlength="160" required>
+            </label>
+            <label>매입가 <span class="unit"><input name="cost" placeholder="모르면 비워 두세요" inputmode="numeric" autocomplete="off" maxlength="20"><span>원</span></span></label>
+            <div class="pair">
+              <label>매입일<input type="date" name="purchaseDate" max="9999-12-31"></label>
+              <label>매입처<input name="vendor" list="vendors" placeholder="선택 입력" autocomplete="off" maxlength="100"></label>
+            </div>
+            <details>
+              <summary>브랜드 · 보관 위치 · 메모</summary>
+              <div class="pair">
+                <label class="brand-label">브랜드<input name="brand" autocomplete="off" maxlength="100"></label>
+                <label class="location-label">보관 위치<select name="location"><option value="">미지정</option><option>1호점</option><option>2호점</option><option>창고</option></select></label>
+              </div>
+              <label>매입 메모<textarea name="note" placeholder="사이즈, 박스 번호, 수선할 부분 등" maxlength="500" rows="2"></textarea></label>
+            </details>
+          </div>
+          <label class="repeat"><input type="checkbox" name="repeat"> 다음 상품에도 매입일·매입처·위치 유지</label>
+          <button class="primary wide" type="submit">＋ 매입 저장</button>
+        </fieldset>
+        <p class="feedback" id="saved" role="status"></p>
+      </form>
+      <p class="hint">이전에 매입한 상품은 매입일을 바꿔 주세요. 날짜를 비우면 전체 기간에만 집계됩니다.</p>
+    </section>
+    <section id="purchases" class="panel">
+      <div class="metrics">
+        <div><span>등록 대기</span><b id="pending">—</b></div>
+        <div><span>대기 상품 매입액</span><b id="pendingTotal">—</b></div>
+        <div><span>오늘 매입액</span><b id="todayTotal">—</b></div>
+      </div>
+      <div class="toolbar">
+        <div id="tabs" aria-label="등록 상태">
+          <button data-filter="pending" aria-pressed="true">등록 대기</button>
+          <button data-filter="registered" aria-pressed="false">등록 완료</button>
+          <button data-filter="missing" aria-pressed="false">정보 누락</button>
+          <button data-filter="all" aria-pressed="false">전체</button>
+        </div>
+        <div class="filters">
+          <input type="search" id="query" placeholder="상품명, 품번, 매입처, 메모 검색" aria-label="매입 검색">
+          <select id="sort" aria-label="정렬"><option value="new">최근 기록순</option><option value="date">매입일 최신순</option><option value="old">매입일 오래된순</option><option value="high">높은 매입가순</option><option value="low">낮은 매입가순</option></select>
+        </div>
+        <div id="scope" aria-live="polite"></div>
+      </div>
+      <div id="rows"></div>
+      <div class="pager" hidden><button id="prev">이전</button><span id="page"></span><button id="next">다음</button></div>
+    </section>
+  </div>
+  <datalist id="vendors"></datalist>
+</main>
+<dialog id="editor" aria-labelledby="editTitle">
+  <form id="editPurchase">
+    <h2 id="editTitle">매입 기록 수정</h2>
+    <p id="editInfo"></p>
+    <fieldset>
+      <div id="editFields"></div>
+      <div class="actions">
+        <button type="button" class="danger" id="trash">휴지통</button>
+        <button type="button" id="cancel">취소</button>
+        <button type="submit" class="primary">변경 저장</button>
+      </div>
+    </fieldset>
+    <p id="editStatus" class="feedback" role="status"></p>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../cloud.js?v=36"></script>
+<script src="../products/finance.js?v=36"></script>
+<script src="../ledger.js?v=36"></script>
+<script src="./purchases.js?v=36"></script>
+</body>
+</html>

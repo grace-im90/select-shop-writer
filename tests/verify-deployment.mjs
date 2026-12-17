@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 
 const base = new URL('https://grace-im90.github.io/select-shop-writer/');
 const paths = [
+  'shop-nav.css', 'products/table.css', 'ledger.js', 'manifest.webmanifest',
+  'purchases/index.html', 'purchases/purchases.js', 'purchases/purchases.css',
+  'records/index.html', 'records/records.js', 'records/records.css',
   'finance/index.html', 'finance/dashboard.js', 'finance/dashboard.css', 'products/finance.js',
   'index.html', 'products/index.html', 'products/sold/index.html',
   'cloud.js', 'cloud-core.js', 'cloud-patches.js', 'product-editor.js',

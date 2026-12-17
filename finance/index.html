@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>매출·매입 대시보드 | 셀렉상회</title>
   <link rel="icon" href="../icon.svg">
-  <link rel="stylesheet" href="dashboard.css?v=35">
+  <link rel="stylesheet" href="dashboard.css?v=36">
 </head>
 <body>
 <header><div class="wrap header">
-  <a class="brand" href="../products/?app=35"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
-  <nav><a href="../?app=35&new=1">판매글 작성</a><a href="../products/?app=35">상품 목차</a><a href="../products/sold/?app=35">판매완료</a><a href="./?app=35" aria-current="page">매출·매입</a></nav>
+  <a class="brand" href="../products/?app=36"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
+  <nav><a href="../?app=36&new=1">판매글 작성</a><a href="../products/?app=36">상품 목차</a><a href="../products/sold/?app=36">판매완료</a><a href="../purchases/?app=36">매입 장부</a><a href="./?app=36" aria-current="page">매출·매입</a><a href="../records/?app=36">기록·백업</a></nav>
   <button id="refresh" aria-label="데이터 새로고침"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg>새로고침</button>
 </div></header>
 <main class="wrap">
@@ -33,29 +33,63 @@
   <div id="board" hidden>
     <section class="cards" id="cards" aria-label="핵심 지표"></section>
     <section class="panels">
-      <article><div class="line"><h2>매출·매입 추이</h2><div class="legend"><span>매출</span><span>매입</span></div></div>
+      <article class="trends"><div class="line"><h2>매출·매입 추이</h2><div class="legend"><span>매출</span><span>매입</span></div></div>
         <div id="plot"></div><div id="hover" aria-live="polite"></div>
+        <div id="salesInfo"></div>
       </article>
-      <article><div class="line"><h2>판매 손익</h2><small id="coverage"></small></div><div id="breakdown"></div></article>
+      <article><div class="line"><h2>영업 손익</h2><small id="coverage"></small></div><div id="breakdown"></div><p id="provisional"></p></article>
+    </section>
+    <section class="insights">
+      <article><div class="line"><h2>판매처별 매출</h2><button data-tab="0">내역 보기</button></div><div id="channels" class="summaryRows"></div></article>
+      <article><div class="line"><h2>입금·정산</h2><button data-tab="5">정산 관리</button></div><div id="settlements"></div></article>
+      <article><div class="line"><h2>운영 지출</h2><button class="primary" id="addExpense">＋ 지출 등록</button></div><div id="expenses" class="summaryRows"></div></article>
     </section>
     <div class="notice" id="notice"></div>
     <section class="ledger">
-      <div class="line"><h2>거래 내역</h2><button id="download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 내려받기</button></div>
-      <div class="toolbar"><div id="tabs"></div><input type="search" id="search" placeholder="상품명, 품번, 매입처 검색" aria-label="상품명, 품번, 매입처 검색"></div>
+      <div class="line"><h2>거래 내역</h2><div class="tools"><a href="../purchases/?app=36">매입 장부 ↗</a><button id="download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 내려받기</button></div></div>
+      <div class="toolbar"><div id="tabs"></div>
+        <div class="tools">
+          <select id="channel" aria-label="판매처 선택"></select>
+          <select id="settlement" aria-label="정산 상태 선택" hidden>
+            <option value="pending">입금 대기 · 전체</option>
+            <option value="paid">입금 완료 · 입금일</option>
+            <option value="unknown">상태·입금일 미입력 · 전체</option>
+            <option value="all">전체 상태 · 판매일</option>
+          </select>
+          <input type="search" id="search" placeholder="상품명, 품번, 매입처 검색" aria-label="거래 내역 검색">
+        </div>
+      </div>
       <p id="scope"></p>
       <div class="table-scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
       <div id="empty" hidden></div>
       <div class="pager"><button id="back">이전</button><span id="page"></span><button id="more">다음</button></div>
     </section>
     <details><summary>금액 계산 기준</summary>
-      <p>매출은 판매일과 실제 판매금액을 기준으로 합니다. 네고 금액은 판매 예정가에서 실제 판매가를 뺀 할인액으로, 매출에서 다시 차감하지 않습니다.</p>
-      <p>매입액은 매입일 기준입니다. 매입일이 없는 금액은 전체 기간에만 포함됩니다. 판매 예정액과 재고 매입가는 현재 판매중인 전체 상품 기준입니다.</p>
-      <p>판매이익은 실제 판매가와 매입가가 모두 있는 상품의 매출에서 해당 원가와 수수료·배송비를 뺀 값입니다. 미입력 수수료·배송비는 0원으로 계산합니다. 임대료와 세금 등은 포함하지 않습니다.</p>
+      <p>매출은 판매일의 실제 판매금액에서 반품일의 전액 환불을 뺀 금액입니다. 반품 시 원가와 수수료·배송비도 전액 되돌립니다. 환급되지 않은 비용은 지출로 등록하세요. 네고는 예정가에서 실제 판매가를 뺀 할인액이며 매출에서 다시 차감하지 않습니다.</p>
+      <p>매입액은 매입일 기준으로 촬영 전 임시 매입도 포함합니다. 날짜가 없는 금액은 전체 기간에만 포함됩니다. 판매 예정액과 판매중 재고에는 임시 매입이 포함되지 않습니다.</p>
+      <p>판매이익은 실제 판매가와 매입가가 모두 있는 상품의 매출에서 해당 원가와 수수료·배송비를 뺀 값입니다. 비용 미입력은 잠정적으로 0원으로 계산합니다. 영업이익은 이 판매이익에서 조회 기간에 등록한 운영 지출을 뺀 값입니다.</p>
+      <p>정산은 현재 판매완료 상품만 집계합니다. 반품 상품은 제외합니다. 정산액은 실제 판매가에서 수수료와 배송비를 뺀 추정액으로 실제 입금액과 다를 수 있습니다. 입금 대기는 전체 기간, 입금 완료는 입금일 기준입니다.</p>
+      <p>CSV는 선택한 탭과 검색 조건에 맞는 행만 저장합니다. 전체 데이터는 <a href="../records/?app=36">기록·백업</a>에서 관리하세요.</p>
     </details>
   </div>
 </main>
+<dialog id="expenseDialog" aria-labelledby="expenseTitle">
+  <form id="expenseForm">
+    <h2 id="expenseTitle">지출 등록</h2>
+    <p>상품 매입가와 판매 시 입력한 수수료·배송비는 중복으로 등록하지 마세요.</p>
+    <label>지출일<input required type="date" name="date" id="expenseDate"></label>
+    <label>분류<select name="category" id="expenseCategory">
+      <option>매장 운영비</option><option>상품 관리비</option><option>포장비</option><option>광고비</option><option>교통비</option><option>비품비</option><option>인건비</option><option>기타</option>
+    </select></label>
+    <label>금액 (원)<input id="expenseAmount" type="number" inputmode="numeric" name="amount" min="1" step="1" max="9007199254740991" required placeholder="예) 15000"></label>
+    <label>메모<input id="expenseMemo" name="memo" maxlength="200" placeholder="예) 1호점 전기요금"></label>
+    <p id="expenseError" role="alert"></p>
+    <div class="tools"><button type="button" id="cancelExpense">취소</button><button type="submit" class="primary" id="saveExpense">저장</button></div>
+  </form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../cloud.js?v=35"></script>
-<script src="../products/finance.js?v=35"></script>
-<script src="dashboard.js?v=35"></script>
+<script src="../cloud.js?v=36"></script>
+<script src="../products/finance.js?v=36"></script>
+<script src="../ledger.js?v=36"></script>
+<script src="dashboard.js?v=36"></script>
 </body></html>

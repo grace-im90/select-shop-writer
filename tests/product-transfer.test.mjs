@@ -17,6 +17,7 @@ function harness({file='index.html', url='https://grace-im90.github.io/select-sh
   const copied=[];w.navigator.clipboard={writeText:async value=>copied.push(value)};
   for(const [key,value] of Object.entries(storage))w.localStorage.setItem(key,value);
   w.SelectCloud=cloud||{user:null,bindAuth(){},ready:async()=>{},setStatus(){},listSaved:async()=>[],listCatalog:async()=>[],nextProductCode:products=>'S'+String(products.length+1).padStart(3,'0')};
+  w.eval(source('ledger.js'));
   w.eval(source('products/storage.js'));
   w.eval(source('products/finance.js'));
   if(file==='index.html')w.eval(source('product-editor.js'));
@@ -55,6 +56,8 @@ test('local save and list edit preserve caption/photo and reset the next product
   b.el('editInstagramCaption').value='수정한 캡션';await b.eval('saveEdit()');
   const edited=JSON.parse(b.w.localStorage.getItem('select-saved-products'))[0];
   assert.equal(edited.measurements.__instagramCaption,'수정한 캡션');assert.deepEqual(edited.measurements.__productImage,photo);
+  // Simulate returning to the writer in the same browser after the catalog edit.
+  a.w.localStorage.setItem('select-saved-products',JSON.stringify(rows.map(p=>p.id===edited.id?edited:p)));
   a.w.fixture=edited;a.eval('applySavedProduct(fixture)');assert.equal(a.el('instagramCaption').value,'수정한 캡션');
   a.el('removeProductPhoto').click();await a.eval('saveCurrentProduct()');
   const removed=JSON.parse(a.w.localStorage.getItem('select-saved-products')).find(x=>x.id===edited.id);assert.equal(removed.measurements.__productImage,null);
@@ -145,4 +148,65 @@ test('sold-page load errors preserve the last list and remain visible after rend
   assert.match(a.el('status').textContent,/연결 오류 테스트/);
   assert.equal(a.el('soldTotal').textContent,'1개');
   a.dom.window.close();
+});
+
+const tickWriter=()=>new Promise(resolve=>setImmediate(resolve));
+const storageKey="select-saved-products";
+const pendingRow={id:817,name:"줄무늬 점퍼",brand:"리바이스",price:0,updatedAt:"2024-11-10T03:00:00Z",
+  measurements:{__kind:"purchase",__productCode:"S817",__storageLocation:"창고",__revision:1,
+  __finance:{cost:15800,purchaseDate:"2024-11-02",vendor:"매입 상가",purchaseNote:"파란 상자"}}};
+const purchaseUrl="https://grace-im90.github.io/select-shop-writer/?app=36&purchase=817&owner=local";
+test("purchase link restores a separate draft, converts in place and refuses an already-used link",async t=>{
+  const held=JSON.stringify({name:"별도 초안",unsaved:true});
+  const storage={[storageKey]:JSON.stringify([pendingRow]),"select-current-writing-draft":held};
+  const a=harness({url:purchaseUrl,storage});t.after(()=>a.w.close());
+  await tickWriter();
+  assert.equal(a.el("buyCost").value,"15800");assert.equal(a.el("buyLocation").value,"창고");
+  assert.equal(a.el("buyDate").value,"2024-11-02");assert.match(a.el("buyHelp").textContent,/파란 상자/);
+  a.el("name").value="촬영한 줄무늬 점퍼";a.el("price").value="38500";a.eval("saveWorkingDraft()");
+  const b=harness({url:purchaseUrl,storage:{...a.w.localStorage}});t.after(()=>b.w.close());await tickWriter();
+  assert.equal(b.el("name").value,"촬영한 줄무늬 점퍼");assert.equal(b.el("price").value,"38500");
+  assert.doesNotMatch(b.eval("getText()"),/상가|파란 상자|15800/);
+  await Promise.all([b.eval("saveCurrentProduct()"),b.eval("saveCurrentProduct()")]);
+  assert.equal(b.w.localStorage.getItem("select-current-writing-draft"),held);
+  const rows=JSON.parse(b.w.localStorage.getItem(storageKey));assert.equal(rows.length,1);
+  const r=rows[0];assert.equal(r.id,817);assert.equal(r.measurements.__productCode,"S817");
+  assert.equal(r.measurements.__kind,"product");assert.ok(r.measurements.__purchaseRegisteredAt);
+  assert.deepEqual(r.measurements.__finance,{...pendingRow.measurements.__finance,planned:38500});
+  assert.equal(r.measurements.__history[0].action,"촬영 후 상품 등록");
+  const c=harness({url:purchaseUrl,storage:{...b.w.localStorage}});t.after(()=>c.w.close());await tickWriter();
+  assert.match(c.el("buyHelp").textContent,/이미 등록/);
+  c.el("name").value="중복";await c.eval("saveCurrentProduct()");
+  assert.equal(c.w.localStorage.getItem(storageKey),b.w.localStorage.getItem(storageKey));
+});
+test("a linked purchase survives photo data import, but a concurrent cost correction wins",async t=>{
+  const a=harness({url:purchaseUrl,storage:{[storageKey]:JSON.stringify([pendingRow])}});t.after(()=>a.w.close());
+  await tickWriter();a.w.SelectProductEditor.prefill(payload);assert.equal(a.el("buyCost").value,"15800");
+  assert.equal(a.el("name").value,"네이비 블루종 (48)");
+  const updated=plain(pendingRow);updated.measurements.__finance.cost=16000;updated.measurements.__revision++;
+  a.w.localStorage.setItem(storageKey,JSON.stringify([updated]));await a.eval("saveCurrentProduct()");
+  assert.match(a.el("saveStatus").textContent,/변경/);assert.equal(a.w.localStorage.getItem(storageKey),JSON.stringify([updated]));
+});
+test("a sale uses the displayed plan, accepts a lower sale price, and leaves registration and expense rows alone",async t=>{
+  const active={id:91,name:"코트",price:40000,measurements:{__productCode:"S091",__finance:{planned:39000,cost:20000}}};
+  const expense={id:92,name:"수선",measurements:{__kind:"expense",__expense:{amount:1200,date:"2024-11-02"}}};
+  const a=harness({file:"products/index.html",storage:{[storageKey]:JSON.stringify([active,pendingRow,expense])}});t.after(()=>a.w.close());
+  a.w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  a.w.HTMLDialogElement.prototype.close=function(){this.open=false};
+  await a.eval("loadSaved()");assert.equal(a.eval("saved.length"),1);
+  const promise=a.eval("markSold(0)");assert.equal(a.el("fin-actual").value,"39000");
+  a.el("fin-actual").value="36000";a.el("fin-date").value="2024-11-30";a.el("fin-channel").value="당근";
+  a.el("fin-settlement").value="pending";a.el("fin-actual").form.requestSubmit();await promise;
+  const [r,...others]=JSON.parse(a.w.localStorage.getItem(storageKey));
+  assert.deepEqual(others,[pendingRow,expense]);assert.equal(r.measurements.__finance.actual,36000);
+  assert.equal(r.measurements.__finance.planned,39000);assert.equal(r.measurements.__finance.settlement,"pending");
+  assert.equal(r.measurements.__finance.cost,20000);assert.equal(r.measurements.__history.at(-1).action,"판매완료");
+  const b=harness({file:"products/sold/index.html",storage:{...a.w.localStorage}});t.after(()=>b.w.close());
+  b.w.confirm=()=>true;b.w.prompt=(_,d)=>d?"2024-12-01":"사이즈";
+  await b.eval("loadSaved()");await b.eval("restoreSold(0,true)");
+  const [back]=JSON.parse(b.w.localStorage.getItem(storageKey)),m=back.measurements;
+  assert.equal(m.__returns[0].date,"2024-12-01");assert.equal(m.__returns[0].finance.date,"2024-11-30");
+  assert.equal(m.__returns[0].finance.actual,36000);assert.equal(m.__finance.cost,20000);
+  assert.equal(m.__finance.actual,undefined);assert.equal(m.__finance.settlement,undefined);
+  assert.equal(b.w.SelectFinance.sold(back),false);
 });

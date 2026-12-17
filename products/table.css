@@ -91,3 +91,26 @@
     padding: 10px 17px calc(10px + env(safe-area-inset-bottom));
   }
 }
+
+@media(max-width:760px){
+  .tablewrap table,.tablewrap tbody{display:block;width:100%;min-width:0;white-space:normal}
+  .tablewrap thead{display:none}
+  .tablewrap #tableBody tr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:15px;border-bottom:1px solid #dce5ee}
+  .tablewrap #tableBody td{display:block;min-width:0;max-width:100%;border:0;padding:0;font-size:12px}
+  .tablewrap #tableBody td:first-child,.tablewrap #tableBody .hide-mobile{display:none}
+  .tablewrap #tableBody td.product-name{order:-3;flex-basis:100%;font-size:15px;line-height:1.5}
+  .tablewrap #tableBody td.product-name button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .tablewrap #tableBody td.money{margin-left:auto;font-size:14px;line-height:1.45}
+  .tablewrap td.money::before{content:attr(data-label);display:block;font-size:10px;color:#637187;font-weight:500}
+  .tablewrap #tableBody td.category,.tablewrap #tableBody td.size,.tablewrap #tableBody td.sold-date{color:#637187}
+  .tablewrap #tableBody td.uploads,.tablewrap #tableBody td.manage{order:3;flex:1 1 100%}
+  .tablewrap #tableBody td.detail-cell{position:static;order:3;width:auto}
+  .tablewrap #tableBody td.uploads{flex:1 1 auto}
+  .tablewrap .upload-sites,.tablewrap .actions{flex-wrap:wrap;gap:6px;min-width:0}
+  .tablewrap .upload-check{padding:0 6px;font-size:11px;height:34px}
+  .tablewrap .storage-location,.tablewrap .actions>button{height:36px;width:auto;min-width:50px;flex:1 1 auto;font-size:11px;white-space:nowrap;padding:0 7px}
+  .tablewrap .storage-location{min-width:78px}
+  .tablewrap .detail-cell button{background:#f1f4f8;color:#42516a}
+  .tablewrap #tableBody td.manage{order:4}
+  .status{line-height:1.5;font-size:11px}
+}

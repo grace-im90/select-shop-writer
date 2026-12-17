@@ -29,13 +29,7 @@
     let selected = locationOf(previous);
     try {
       const patch = { __storageLocation: value };
-      let updated;
-      if (window.SelectCloud?.user) {
-        updated = await SelectCloud.updateSavedMetadata(id, patch);
-      } else {
-        updated = { ...previous, measurements: { ...measurementsOf(previous), ...patch }, updatedAt: new Date().toISOString() };
-        saveLocalSavedProduct(updated);
-      }
+      const updated = await ShopLedger.patch(previous, patch, {}, "보관 위치 변경");
       const index = saved.findIndex(product => String(product.id) === id);
       if (index >= 0) saved[index] = updated;
       selected = value;

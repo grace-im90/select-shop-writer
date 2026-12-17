@@ -74,6 +74,7 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
   }
   w.supabase={createClient:()=>({from:()=>query(),auth:{getSession:async()=>({data:{session:local?null:{user:{id:'owner',email:'test@example.invalid'}}}}),onAuthStateChange(){}}})};
   w.eval(source('cloud-core.js'));w.eval(source('cloud-patches.js'));
+  w.eval(source('ledger.js'));
   w.eval(source('products/storage.js'));
   w.eval(source('products/finance.js'));
   // Simulate confirming the sale dialog in tests of product storage.
@@ -229,7 +230,7 @@ test('location selection saves immediately and survives reload, edits, photo rep
   await a.run('editSaved(0)');a.el('editName').value='수정한 상품';await a.run('saveEdit()');
   assert.equal(a.db.get('1').measurements.__storageLocation,'2호점');
   await a.w.SelectCloud.updateSavedMetadata(1,{__productImage:photo2});
-  await a.run('markSold(0)');assert.equal(a.db.get('1').measurements.__storageLocation,'2호점');
+  await a.run('loadSaved()');await a.run('markSold(0)');assert.equal(a.db.get('1').measurements.__storageLocation,'2호점');
   const sold=harness([...a.db.values()],{file:'products/sold/index.html'});await until(()=>sold.w.document.querySelector('[data-storage-id="1"]'));
   assert.match(sold.el('tableBody').textContent,/S001/);assert.equal(sold.w.document.querySelector('[data-storage-id="1"]').value,'2호점');
   await sold.run('restoreSold(0)');const restored=sold.db.get('1');
@@ -286,4 +287,23 @@ test('dashboard uses purchase and sale months independently and preserves photos
     choose('2026-12');
     assert.equal(amounts()[2],'15,000원');
   }finally{await a.close();}
+});
+
+test("cloud writer can attach an existing purchase to a prepared listing without inserting a second row", async()=>{
+  const r=fixture(14,null);
+  r.measurements={__kind:"purchase",__productCode:"S014",__storageLocation:"1호점",__finance:{cost:18000,purchaseDate:"2024-08-03",purchaseNote:"안감 자수"}};
+  const a=harness([r],{file:"index.html"});
+  try {
+    await until(()=>a.el("purchaseSelect").options.length===2);
+    a.el("name").value="촬영한 점퍼";a.el("price").value="42000";
+    a.el("purchaseSelect").value="14";a.el("purchaseSelect").dispatchEvent(new a.w.Event("change"));
+    assert.equal(a.el("name").value,"촬영한 점퍼");assert.equal(a.el("buyCost").value,"18000");
+    await a.run("saveCurrentProduct()");
+    assert.match(a.el("saveStatus").textContent,/클라우드 저장 완료/);
+    assert.equal(a.db.size,1);assert.equal(a.requests.filter(r=>r.operation==="insert").length,0);
+    const p=a.db.get("14");assert.equal(p.name,"촬영한 점퍼");assert.equal(p.price,42000);
+    assert.equal(p.measurements.__kind,"product");assert.equal(p.measurements.__storageLocation,"1호점");
+    assert.equal(p.measurements.__productCode,"S014");assert.equal(p.measurements.__finance.purchaseNote,"안감 자수");
+    assert.equal(p.measurements.__finance.cost,18000);assert.equal(p.measurements.__finance.purchaseDate,"2024-08-03");
+  }finally{await a.close()}
 });

@@ -571,9 +571,13 @@
           if (window.SelectCloud && SelectCloud.user) {
             const updated = await SelectCloud.updateSavedMetadata(product.id, {});
             const index = saved.findIndex(item => String(item.id) === id);
-            if (index >= 0) saved[index] = withProductCode(saved[index], productCode(updated));
+            if (index >= 0) saved[index] = updated;
             enhanceTable();
-          } else if (typeof saveLocalSavedProduct === "function") saveLocalSavedProduct(product);
+          } else {
+            const updated=await ShopLedger.patch(product,{__productCode:productCode(product)});
+            const index=saved.findIndex(item=>String(item.id)===id);
+            if(index>=0)saved[index]=updated;
+          }
         } catch (_error) {
           failedCodeIds.add(id);
           failed = true;
@@ -591,7 +595,7 @@
     const candidates = saved
       .map((product, index) => ({ product, index }))
       .sort((a, b) => String(a.product.createdAt || a.product.id || "").localeCompare(String(b.product.createdAt || b.product.id || "")));
-    const allExisting = new Set(candidates.map(({ product }) => productCode(product)).filter(Boolean));
+    const allExisting = new Set((window.SelectCloud?.user ? saved : ShopLedger.read()).map(productCode).filter(Boolean));
     candidates.forEach(({ product, index }) => {
       const id = String(product.id);
       // Keep every existing number, including historical duplicates from the old policy.
@@ -713,7 +717,7 @@
     let updated = withProductImage(previous, image);
     updated.measurements = { ...updated.measurements, ...patch };
     if (window.SelectCloud?.user) updated = await SelectCloud.updateSavedMetadata(id, patch);
-    else saveLocalSavedProduct(updated);
+    else updated = await ShopLedger.patch(previous,patch);
     const currentIndex = saved.findIndex(product => String(product.id) === String(id));
     if (currentIndex >= 0) saved[currentIndex] = updated;
     failedImageIds.delete(String(id));
