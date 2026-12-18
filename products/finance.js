@@ -9,10 +9,11 @@
   const planned = p => amount(read(p).planned) ?? Number(p.price || 0);
   const soldAt = p => p.soldAt || (typeof p.measurements === "string" ? (()=>{try{return JSON.parse(p.measurements).__soldAt}catch(_){return ""}})() : p.measurements?.__soldAt);
   const sold = p => Boolean(soldAt(p));
+  const dayFormat = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Seoul"});
   const dateKey = value => {
     if (!value) return "";
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Seoul"}).format(d);
+    return Number.isNaN(d.getTime()) ? "" : dayFormat.format(d);
   };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   // Prefer the same-origin HTTP server clock, with the device clock as an offline fallback.
@@ -146,7 +147,7 @@
         syncClock();
       }
     });
-    window.addEventListener("pageshow", syncClock);
+    window.addEventListener("pageshow", event=>{if(event.persisted)syncClock()});
     window.setInterval(() => {
       window.dispatchEvent(new Event("shop-clock"));
       syncClock();

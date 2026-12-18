@@ -18,6 +18,7 @@ function harness({file='index.html', url='https://grace-im90.github.io/select-sh
   for(const [key,value] of Object.entries(storage))w.localStorage.setItem(key,value);
   w.SelectCloud=cloud||{user:null,bindAuth(){},ready:async()=>{},setStatus(){},listSaved:async()=>[],listCatalog:async()=>[],nextProductCode:products=>'S'+String(products.length+1).padStart(3,'0')};
   w.eval(source('ledger.js'));
+  w.eval(source('instagram.js'));
   w.eval(source('products/storage.js'));
   w.eval(source('products/finance.js'));
   if(file==='index.html')w.eval(source('product-editor.js'));
@@ -50,7 +51,7 @@ test('local save and list edit preserve caption/photo and reset the next product
   a.w.SelectProductEditor.prefill({...payload,name:'다음 블루종',instagramCaption:'',thumbnail:null});
   await a.eval('saveCurrentProduct()');
   const rows=JSON.parse(a.w.localStorage.getItem('select-saved-products'));
-  assert.equal(rows.length,2);assert.equal(rows[0].measurements.__productImage,null);assert.equal(rows[0].measurements.__instagramCaption,'');
+  assert.equal(rows.length,2);assert.equal(rows[0].measurements.__productImage,null);assert.match(rows[0].measurements.__instagramCaption,/다음 블루종/);assert.doesNotMatch(rows[0].measurements.__instagramCaption,/네이비 블루종/);
   const b=harness({file:'products/index.html',storage:{'select-saved-products':JSON.stringify(saved)}});
   b.w.fixture=saved;b.eval('saved=fixture;showEdit(0)');assert.equal(b.el('editInstagramCaption').value,payload.instagramCaption);assert.equal(b.el('editCondition').value,'');
   b.el('editInstagramCaption').value='수정한 캡션';await b.eval('saveEdit()');
@@ -209,4 +210,59 @@ test("a sale uses the displayed plan, accepts a lower sale price, and leaves reg
   assert.equal(m.__returns[0].finance.actual,36000);assert.equal(m.__finance.cost,20000);
   assert.equal(m.__finance.actual,undefined);assert.equal(m.__finance.settlement,undefined);
   assert.equal(b.w.SelectFinance.sold(back),false);
+});
+
+test("new captions follow product details, stay private and stop updating after a manual edit",async t=>{
+  const a=harness();t.after(()=>a.w.close());
+  const fill=(id,value)=>{a.el(id).value=value;a.el(id).dispatchEvent(new a.w.Event("input",{bubbles:true}))};
+  fill("buyCost","11200");fill("buyVendor","개인매입처");fill("price","38000");fill("name","네이비 블루종");
+  assert.doesNotMatch(a.el("instagramCaption").value,/사이즈 L|매우 좋은 상태|11200|38000/);
+  fill("brand","라코스테");fill("size","M");fill("m-chest","56");
+  fill("desc","왼쪽 가슴의 작은 악어 자수. 소매 끝 미세 이염.\n매입가 11,200원\n창고 3호");
+  const caption=a.el("instagramCaption").value;
+  assert.match(caption,/라코스테 네이비 블루종/);assert.match(caption,/악어 자수/);
+  assert.match(caption,/미세 이염/);assert.match(caption,/연청 데님/);assert.match(caption,/구매/);assert.match(caption,/DM/);
+  assert.match(caption,/사이즈 M · 가슴 단면 56cm/);assert.match(caption,/#라코스테/);
+  assert.doesNotMatch(caption,/창고|11200|11,200|38000|매입|개인매입처|한정|품절 임박/);
+  const mode=k=>a.w.document.querySelector('.caption-choices [data-caption="'+k+'"]').click();
+  mode("short");assert.ok(a.el("instagramCaption").value.length<caption.length);assert.match(a.el("instagramCaption").value,/미세 이염/);
+  mode("style");assert.notEqual(a.el("instagramCaption").value,caption);
+  mode("undo");assert.equal(a.el("instagramCaption").value,caption);
+  fill("instagramCaption","내가 만든 문장 🌿");fill("desc","원단에 자연스러운 워싱");fill("size","XL");
+  assert.equal(a.el("instagramCaption").value,"내가 만든 문장 🌿");
+  a.eval("saveWorkingDraft()");
+  const b=harness({storage:{...a.w.localStorage}});t.after(()=>b.w.close());
+  assert.equal(b.el("instagramCaption").value,"내가 만든 문장 🌿");
+  await a.eval("saveCurrentProduct()");
+  assert.equal(JSON.parse(a.w.localStorage.getItem(storageKey))[0].measurements.__instagramCaption,"내가 만든 문장 🌿");
+  assert.equal(a.el("instagramCaption").value,"");
+});
+test("imported caption remains until the preview is applied, with undo and copy available on saved listings",async t=>{
+  const a=harness({url:transferUrl({...payload,description:"소매의 스트라이프 배색. 왼쪽 소매 끝 미세 오염."})});t.after(()=>a.w.close());
+  const panel=a.w.document.querySelector(".caption-sample");
+  assert.equal(panel.hidden,false);
+  const draft=panel.querySelector("p").textContent;
+  assert.match(draft,/소매의 스트라이프/);assert.match(draft,/미세 오염/);assert.match(draft,/DM/);
+  assert.equal(a.el("instagramCaption").value,payload.instagramCaption);
+  panel.querySelector("button").click();assert.equal(a.el("instagramCaption").value,draft);assert.equal(panel.hidden,true);
+  a.w.document.querySelector('[data-caption="undo"]').click();assert.equal(a.el("instagramCaption").value,payload.instagramCaption);
+  await a.eval("saveCurrentProduct()");
+  const b=harness({file:"products/index.html",storage:{...a.w.localStorage}});t.after(()=>b.w.close());
+  await b.eval("loadSaved()");await b.eval("editSaved(0)");
+  assert.equal(b.el("editInstagramCaption").value,payload.instagramCaption);
+  b.w.document.querySelector('[data-caption="feature"]').click();
+  assert.equal(b.el("editInstagramCaption").value,draft);
+  await b.el("editCaptionCopy").onclick();assert.deepEqual(b.copied,[draft]);await b.eval("saveEdit()");
+  assert.equal(JSON.parse(b.w.localStorage.getItem(storageKey))[0].measurements.__draft.instagramCaption,draft);
+});
+test("caption suggestions adapt to garment type without inventing features or leaking private fields",t=>{
+  const a=harness();t.after(()=>a.w.close());
+  const build=a.w.ShopCaption.build;
+  const pants=build({brand:"리바이스",name:"501 워싱 데님 팬츠 (32)",size:"32",productType:"하의",
+    description:"자연스러운 워싱과 스트레이트 핏. 지퍼 없음.",measurements:{waist:42,shoulder:51,__finance:{cost:32000,vendor:"상가"}},price:55000});
+  assert.match(pants,/워싱과 스트레이트 핏/);assert.match(pants,/허리 단면 42cm/);assert.match(pants,/데님팬츠/);
+  assert.equal(pants.match(/32/g).length,1);assert.doesNotMatch(pants,/상가|어깨|지퍼를|32000|55000|정품|한정/);
+  const shoe=build({name:"검정 스니커즈",productType:"신발",size:255,description:"밑창 사용감이 있습니다.",measurements:{length:23}});
+  assert.match(shoe,/사이즈 255/);assert.match(shoe,/밑창 사용감/);assert.doesNotMatch(shoe,/총장|가슴|니트|스트링/);
+  assert.equal(build({name:"매입가 2만원"}),"");
 });

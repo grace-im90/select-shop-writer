@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>셀렉상회 판매완료 상품</title>
   <link rel="icon" type="image/svg+xml" href="../../icon.svg?v=1">
-  <link rel="manifest" href="../../manifest.webmanifest?v=36">
+  <link rel="manifest" href="../../manifest.webmanifest?v=37">
   <meta name="theme-color" content="#356AE6">
   <meta name="apple-mobile-web-app-title" content="셀렉상회">
   <style>
@@ -21,11 +21,12 @@
     @media(max-width:760px){.top{padding:14px 17px;flex-wrap:wrap}.top h1{font-size:20px}.top p{display:none}.topnav{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin:0}.topnav a{text-align:center;padding:9px 5px}.cloudbar{padding:9px 11px;flex-wrap:wrap}.cloudbar input{width:calc(50% - 4px)}.cloudbar button{flex:1}.cloud-status{width:100%;margin:2px 0 0;text-align:center}.wrap{width:calc(100% - 22px);margin:13px auto}.intro{align-items:start}.intro h2{font-size:20px}.intro p{font-size:10px}.intro-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.new{height:37px;padding:0 11px}.summary{grid-template-columns:1fr;gap:8px}.summary article{padding:13px}.summary b{font-size:19px}.tools{align-items:stretch;flex-direction:column}.search input{height:42px}th,td{padding:10px;font-size:9px}.detail-card{padding:17px}.product-name{max-width:230px}.hide-mobile{display:none}}
   </style>
   <link rel="stylesheet" href="../../title-copy.css?v=1">
-  <link rel="stylesheet" href="../table.css?v=36">
-  <link rel="stylesheet" href="../../shop-nav.css?v=36">
+  <link rel="stylesheet" href="../table.css?v=37">
+  <link rel="stylesheet" href="../../shop-nav.css?v=37">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 </head>
 <body>
-  <header class="top"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매완료</h1></div><p>판매완료 처리한 상품만 따로 보관합니다.</p><nav class="topnav"><a href="../../?app=36" target="_top">판매글 작성</a><a href="../../products/?app=36" target="_top">상품 목차</a><a class="on" href="../../products/sold/?app=36" target="_top">판매완료</a><a href="../../purchases/?app=36" target="_top">매입 장부</a><a href="../../finance/?app=36" target="_top">매출·매입</a><a href="../../records/?app=36" target="_top">기록·백업</a></nav></header>
+  <header class="top"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매완료</h1></div><p>판매완료 처리한 상품만 따로 보관합니다.</p><nav class="topnav"><a href="../../?app=37" target="_top">판매글 작성</a><a href="../../products/?app=37" target="_top">상품 목차</a><a class="on" href="../../products/sold/?app=37" target="_top">판매완료</a><a href="../../purchases/?app=37" target="_top">매입 장부</a><a href="../../finance/?app=37" target="_top">매출·매입</a><a href="../../records/?app=37" target="_top">기록·백업</a></nav></header>
   <section class="cloudbar">
     <input id="cloudEmail" type="email" placeholder="클라우드 로그인 이메일" autocomplete="email">
     <input id="cloudPassword" type="password" placeholder="비밀번호 6자리 이상" autocomplete="current-password">
@@ -36,7 +37,7 @@
     <span id="cloudStatus" class="cloud-status">클라우드 연결 준비 중…</span>
   </section>
   <main class="wrap">
-    <div class="intro"><div><h2>판매완료 상품</h2><p>상품 목차에서 판매완료 처리한 상품만 이 페이지에 표시됩니다.</p></div><div class="intro-actions"><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/?app=36" target="_top">상품 목차로</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=36&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
+    <div class="intro"><div><h2>판매완료 상품</h2><p>상품 목차에서 판매완료 처리한 상품만 이 페이지에 표시됩니다.</p></div><div class="intro-actions"><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/?app=37" target="_top">상품 목차로</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=37&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
     <section class="summary"><article><span>판매완료</span><b id="soldTotal">0개</b></article><article><span>판매중 상품</span><b id="activeTotal">0개</b></article></section>
     <section class="panel">
       <div class="list-search-title"><b>판매완료 검색</b><span>상품명을 클릭하면 제목이 복사됩니다.</span></div>
@@ -55,13 +56,14 @@
   </div>
   <script src="../../title-copy.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../cloud.js?v=36"></script>
-  <script src="../../ledger.js?v=36"></script>
-  <script src="../finance.js?v=36"></script>
+  <script src="../../cloud-core.js?v=37"></script>
+  <script src="../../products/storage.js?v=37"></script>
+  <script src="../../ledger.js?v=37"></script>
+  <script src="../finance.js?v=37"></script>
   <script>
     const $=id=>document.getElementById(id);let saved=[],page=1,detailProduct=null;const pageSize=50;
     function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
-    function dateText(value){const date=new Date(value);return Number.isNaN(date.getTime())?"-":date.toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})}
+    const koreanDay=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul"});function dateText(value){const date=new Date(value);return Number.isNaN(date.getTime())?"-":koreanDay.format(date)}
     function measurementsOf(p){const value=p?.measurements;if(!value)return{};if(typeof value==="string"){try{return JSON.parse(value)||{}}catch(_error){return{}}}return typeof value==="object"?value:{}}
     function draftOf(p){const stored=measurementsOf(p);return stored.__draft&&typeof stored.__draft==="object"?stored.__draft:{}}
     function soldAtOf(p){const stored=measurementsOf(p);return p?.soldAt||stored.__soldAt||""}
@@ -69,9 +71,22 @@
     function soldItems(){return saved.filter(isSold).sort((a,b)=>String(soldAtOf(b)).localeCompare(String(soldAtOf(a)))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))}
     function activeItems(){return saved.filter(p=>!isSold(p))}
     function filtered(){const q=$("query").value.toLowerCase().replace(/\s+/g,""),items=soldItems();if(!q)return items;return items.filter(p=>Object.values({name:p.name,brand:p.brand,code:measurementsOf(p).__productCode||p.code||"",size:p.size,price:SelectFinance.read(p).actual??p.price}).join(" ").toLowerCase().replace(/\s+/g,"").includes(q))}
-    async function loadSaved(){let message="";try{await SelectCloud.ready();const who=ShopLedger.owner();if(saved.some(p=>p._owner&&p._owner!==who)){saved=[];closeDetail();if(typeof closeEdit==="function")closeEdit();document.querySelector(".finance-dialog[open] button[type=button]")?.click()}const cloud=SelectCloud.user?await SelectCloud.listSaved({summary:false}):null;ShopLedger.guard(who);if(SelectCloud.user&&!Array.isArray(cloud))throw Error("상품을 불러오지 못했습니다.");saved=(cloud??ShopLedger.read()).filter(ShopLedger.ordinary).map(p=>({...p,_owner:who}))}catch(error){message=error.message||"판매완료 상품을 불러오지 못했습니다."}$("soldTotal").textContent=soldItems().length.toLocaleString("ko-KR")+"개";$("activeTotal").textContent=activeItems().length.toLocaleString("ko-KR")+"개";render();if(message){$("status").textContent=message;SelectCloud.setStatus(message)}return !message}
-    function showDetail(index){const p=saved[index];if(!p)return;detailProduct=p;$("detailTitle").textContent=[p.brand,p.name].filter(Boolean).join(" ")||"판매완료 상품 내용";$("detailBody").innerHTML=`<div class="detail-section"><h3>당근·후르츠 등록용 판매글</h3><p>${esc(savedText(p))}</p></div>`;$("detailOverlay").classList.remove("hidden")}
-    function closeDetail(){detailProduct=null;$("detailOverlay").classList.add("hidden")}
+    async function loadSaved(){let message="";try{await SelectCloud.ready();const who=ShopLedger.owner();if(saved.some(p=>p._owner&&p._owner!==who)){saved=[];closeDetail();if(typeof closeEdit==="function")closeEdit();document.querySelector(".finance-dialog[open] button[type=button]")?.click()}const cloud=SelectCloud.user?await SelectCloud.listSaved({summary:true,view:"sold"}):null;ShopLedger.guard(who);if(SelectCloud.user&&!Array.isArray(cloud))throw Error("상품을 불러오지 못했습니다.");saved=(cloud??ShopLedger.read()).filter(ShopLedger.ordinary).map(p=>({...p,_owner:who}))}catch(error){message=error.message||"판매완료 상품을 불러오지 못했습니다."}$("soldTotal").textContent=saved.filter(isSold).length.toLocaleString("ko-KR")+"개";$("activeTotal").textContent=activeItems().length.toLocaleString("ko-KR")+"개";render();if(message){$("status").textContent=message;SelectCloud.setStatus(message)}return !message}
+    let detailLoad=0;
+    async function showDetail(index){
+      const row=saved[index],seq=++detailLoad;if(!row)return;
+      const button=$("tableBody").querySelector('[data-saved-open="'+index+'"]');
+      if(button){button.disabled=true;button.textContent="여는 중…"}
+      try{
+        const p=row._summary?await ShopLedger.get(row.id):row;
+        if(seq!==detailLoad)return;
+        ShopLedger.guard(row._owner);
+        if(!isSold(p)||!ShopLedger.ordinary(p))throw Error("상품 상태가 변경됐습니다. 목록을 새로고침해 주세요.");
+        detailProduct=p;$("detailTitle").textContent=[p.brand,p.name].filter(Boolean).join(" ")||"판매완료 상품 내용";$("detailBody").innerHTML=`<div class="detail-section"><h3>당근·후르츠 등록용 판매글</h3><p>${esc(savedText(p))}</p></div>`;$("detailOverlay").classList.remove("hidden")
+      }catch(e){if(seq===detailLoad)alert(e.message||"내용을 불러오지 못했습니다.")}
+      finally{if(button){button.disabled=false;button.textContent="내용 보기"}}
+    }
+    function closeDetail(){detailLoad++;detailProduct=null;$("detailOverlay").classList.add("hidden")}
     const measureFieldsByType={상의:[["length","총장"],["shoulder","어깨"],["chest","가슴"],["sleeve","소매"]],아우터:[["length","총장"],["shoulder","어깨"],["chest","가슴"],["sleeve","소매"]],원피스:[["length","총장"],["shoulder","어깨"],["chest","가슴"],["waist","허리"],["sleeve","소매"]],하의:[["length","총장"],["waist","허리"],["hip","엉덩이"],["thigh","허벅지"],["rise","밑위"],["hem","밑단"]],신발:[]};
     function composeProductText(d){const type=d.productType||"상의",shoe=type==="신발",fields=measureFieldsByType[type]||measureFieldsByType.상의,measures=fields.filter(([key])=>d.measurements?.[key]!==""&&d.measurements?.[key]!=null).map(([key,label])=>`${label} ${d.measurements[key]}cm`).join(" / ")||"-";return[[d.brand,d.name].filter(Boolean).join(" "),`브랜드 : ${d.brand||"-"}`,`${shoe?"사이즈":"표기 사이즈"} : ${d.size||"-"}`,`컨디션 : ${d.condition||"-"}`,...(shoe?[]:[`실측 : ${measures}`]),"",d.description||"상품 설명이 없습니다.","",d.notice||""].join("\n")}
     function savedText(p){const stored=measurementsOf(p),draft=draftOf(p),finalText=draft.finalText||stored.__finalText,hasStructured=Object.keys(draft).length>0||stored.__description!==undefined||stored.__notice!==undefined;if(!hasStructured&&finalText)return String(finalText);return composeProductText({brand:draft.brand??stored.__brand??p.brand??"",name:draft.name??stored.__name??p.name??"",productType:draft.productType??stored.__productType??p.productType??"상의",size:draft.size??stored.__size??p.size??"-",condition:draft.condition??stored.__condition??p.condition??"-",description:draft.description??stored.__description??p.description??"",notice:draft.notice??stored.__notice??"",measurements:stored})}

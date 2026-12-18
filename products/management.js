@@ -118,15 +118,16 @@
   }
 
   function matchesFilter(product, key = activeFilter) {
-    const state = safeUploadState(product);
-    const count = uploadCount(product);
+    if(key==="all")return true;
+    if(key==="noImage")return imageKnown(product)&&!hasProductImage(product);
+    const state=safeUploadState(product);
+    const count=Object.values(state).filter(Boolean).length;
     if (key === "todo") return count === 0;
     if (key === "partial") return count > 0 && count < 3;
     if (key === "done") return count === 3;
     if (key === "carrotMissing") return !state.carrot;
     if (key === "bunjangMissing") return !state.bunjang;
     if (key === "fruitsMissing") return !state.fruits;
-    if (key === "noImage") return imageKnown(product) && !hasProductImage(product);
     return true;
   }
 
@@ -281,11 +282,22 @@
     const isSavedMode = typeof mode !== "undefined" && mode === "saved";
     bar.classList.toggle("hidden", !isSavedMode);
     if (!isSavedMode) return;
-    const source = activeSavedProducts();
-    bar.innerHTML = filters.map(([key, label]) => {
-      const count = key === "noImage" && !presenceReady && window.SelectCloud?.user ? "확인 중" : source.filter(product => matchesFilter(product, key)).length;
-      return `<button type="button" class="${activeFilter === key ? "on" : ""}" data-product-filter="${key}">${label} ${count}</button>`;
-    }).join("");
+    const counts=Object.fromEntries(filters.map(([key])=>[key,0]));
+    const waitingForImages=!presenceReady && window.SelectCloud?.user;
+    for(const p of activeSavedProducts()){
+      const state=safeUploadState(p);
+      const n=Number(state.carrot)+Number(state.bunjang)+Number(state.fruits);
+      counts.all++;
+      counts[n===3?"done":n?"partial":"todo"]++;
+      if(!state.carrot)counts.carrotMissing++;
+      if(!state.bunjang)counts.bunjangMissing++;
+      if(!state.fruits)counts.fruitsMissing++;
+      if(!waitingForImages&&imageKnown(p)&&!hasProductImage(p))counts.noImage++;
+    }
+    if(waitingForImages)counts.noImage="확인 중";
+    const markup=filters.map(([key,label])=>`<button type="button" class="${activeFilter===key?"on":""}" data-product-filter="${key}">${label} ${counts[key]}</button>`).join("");
+    if(bar._last===markup)return;
+    bar._last=markup;bar.innerHTML=markup;
     bar.querySelectorAll("[data-product-filter]").forEach(button => {
       button.onclick = () => {
         activeFilter = button.dataset.productFilter;
@@ -301,8 +313,16 @@
     return `<div class="product-status"><span class="status-pill ${kind}">${label}</span><small>${progress} 업로드</small></div>`;
   }
 
-  function shotMarkup(product, index) {
-    const image = productImage(product);
+  function updatePhotoCell(cell,product,index){
+    const id=String(product.id),image=productImage(product);
+    // A thumbnail may contain hundreds of KB of base64. Never stringify the old DOM.
+    const state=image?.src||[pendingImageLoads.has(id),failedImageIds.has(id),imageCache.has(id),imagePresence.get(id),!!window.SelectCloud?.user].join("|");
+    if(cell._photoState===state&&cell._photoIndex===index&&cell._photoId===id)return;
+    cell._photoState=state;cell._photoIndex=index;cell._photoId=id;
+    cell.innerHTML=shotMarkup(product,index,image);
+  }
+
+  function shotMarkup(product, index, image) {
     const id = String(product.id);
     if (!image) {
       if (pendingImageLoads.has(id)) return `<div class="product-shot"><span class="shot-loading">불러오는 중</span></div>`;
@@ -387,8 +407,7 @@
         tableRow.children[0]?.after(shotCell);
       }
       tableRow.dataset.productId = String(product.id);
-      const markup = shotMarkup(product, index);
-      if (shotCell.innerHTML !== markup) shotCell.innerHTML = markup;
+      updatePhotoCell(shotCell,product,index);
       let codeCell = tableRow.querySelector("[data-product-code-cell]");
       if (!codeCell) {
         codeCell = document.createElement("td");
@@ -452,13 +471,13 @@
     observePhotoRows();
   }
 
-  function refreshPhotoCells() {
+  function refreshPhotoCells(changed) {
     document.querySelectorAll("#tableBody tr[data-product-id]").forEach(row => {
-      const index = saved.findIndex(product => String(product.id) === row.dataset.productId);
+      if(changed&&!changed.has(row.dataset.productId))return;
+      const index = Number(row.querySelector("[data-saved-edit]")?.dataset.savedEdit);
       const cell = row.querySelector("[data-product-shot-cell]");
-      if (index < 0 || !cell) return;
-      const markup = shotMarkup(saved[index], index);
-      if (cell.innerHTML !== markup) cell.innerHTML = markup;
+      if(!cell||String(saved[index]?.id)!==row.dataset.productId)return;
+      updatePhotoCell(cell,saved[index],index);
     });
   }
 
@@ -502,19 +521,21 @@
     const requested = [...imageQueue.values()].slice(0, 4);
     const generation = imageGeneration, owner = imageOwner;
     requested.forEach(item => { imageQueue.delete(item.id); pendingImageLoads.add(item.id); });
+    const changed=new Set(requested.map(x=>x.id));
     activeImageBatches++;
-    refreshPhotoCells();
+    refreshPhotoCells(changed);
     pumpImages();
     try {
       const uncached = [];
-      for (const item of requested) {
-        const cached = await window.SelectPhotoCache?.read(owner, item.id);
+      const cachedRows=await Promise.all(requested.map(item=>window.SelectPhotoCache?.read(owner,item.id)));
+      for (const [i,item] of requested.entries()) {
+        const cached=cachedRows[i];
         if (generation !== imageGeneration) return;
         if (cached && (!imageCache.has(item.id) || cached.version === item.version)) imageCache.set(item.id, cached);
         if (cached?.version === item.version) imagePresence.set(item.id, Boolean(cached.image));
         else uncached.push(item);
       }
-      refreshPhotoCells();
+      refreshPhotoCells(changed);
       if (uncached.length) {
         const images = await SelectCloud.listSavedImages(uncached.map(item => item.id));
         if (generation !== imageGeneration) return;
@@ -532,7 +553,7 @@
     } finally {
       if (generation === imageGeneration) requested.forEach(item => pendingImageLoads.delete(item.id));
       activeImageBatches--;
-      refreshPhotoCells();
+      refreshPhotoCells(changed);
       ensureFilterBar();
       pumpImages();
       // Revisit rows if a sync replaced the summary while their old requests were pending.
@@ -591,7 +612,7 @@
   }
 
   function ensureProductCodes() {
-    if (typeof saved === "undefined") return;
+    if (typeof saved === "undefined" || !saved.some(p=>!productCode(p)&&!pendingCodeSaves.has(String(p.id))&&!failedCodeIds.has(String(p.id)))) return;
     const candidates = saved
       .map((product, index) => ({ product, index }))
       .sort((a, b) => String(a.product.createdAt || a.product.id || "").localeCompare(String(b.product.createdAt || b.product.id || "")));
@@ -785,7 +806,7 @@
     };
     filtered = function () {
       const rows = baseFiltered();
-      if (typeof mode === "undefined" || mode !== "saved") return rows;
+      if (typeof mode === "undefined" || mode !== "saved" || activeFilter==="all") return rows;
       return rows.filter(product => matchesFilter(product));
     };
     render = function () {
@@ -807,7 +828,7 @@
       };
     }
     imageOwner = SelectCloud.user?.id || "local";
-    render();
+    if(saved.length)render();
     loadImagePresence();
     return true;
   }

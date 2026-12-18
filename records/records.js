@@ -207,6 +207,7 @@
   };
   $("download").onclick=backup;
   $("refresh").onclick=refresh;
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&SelectCloud.user&&!busy)refresh()});
   window.addEventListener("pageshow",e=>{if(e.persisted)refresh()});
   window.addEventListener("storage",e=>{if(account==="local" && e.key==="select-saved-products")refresh()});
   SelectCloud.bindAuth(refresh);

@@ -121,6 +121,24 @@
     "thigh", "rise", "hem", "__draft", "__brand", "__name", "__productType", "__size", "__condition",
     "__price", "__description", "__notice", "__instagramCaption", "__finalText", "__savedVersion", "__bunjangSettings"];
 
+  // Page summaries never fetch a whole draft, its photos, or the growing history array.
+  // The unqualified ledger query remains available to the history and backup page.
+  const itemKeys = ["__kind", "__deletedAt", "__revision", "__productCode", "__finance"];
+  const stockKeys = [...itemKeys, "__storageLocation", "__soldAt"];
+  const viewKeys = {
+    writer: [...itemKeys, "__storageLocation"],
+    purchases: stockKeys,
+    catalog: [...stockKeys, "__purchaseRegisteredAt", "__uploadSites", "__productImageDeletedAt"],
+    sold: [...stockKeys, "__returns"],
+    finance: [...itemKeys, "__soldAt", "__returns", "__expense"]
+  };
+  const viewFields = {
+    writer: ["id", "brand", "name", "updated_at"],
+    purchases: ["id", "brand", "name", "created_at", "updated_at"],
+    finance: ["id", "brand", "name", "size", "price", "updated_at"]
+  };
+  const defaultFields = ["id", "brand", "name", "product_type", "size", "condition", "price", "created_at", "updated_at"];
+
   function checkOwner(owner) {
     if (!owner || currentUser?.id !== owner) throw new Error("로그인 계정이 변경되었습니다. 새로고침 후 다시 확인해 주세요.");
   }
@@ -183,11 +201,23 @@
 
   async function initialize() {
     // Keep recovery active even if the first session request fails.
-    client.auth.onAuthStateChange((_event, session) => {
-      receiveSession(session);
-      setTimeout(() => notify(), 0);
-    });
     const revision = authRevision;
+    client.auth.onAuthStateChange((event, session) => {
+      // getSession and INITIAL_SESSION describe the same initial state. Keep
+      // the first resolution, and never let a delayed initial event undo a login.
+      if (event === "INITIAL_SESSION" && initialized && !authFailure) return;
+      // Supabase can re-emit SIGNED_IN when the tab regains focus. The page
+      // already handles visibility changes, and token renewal is not an edit.
+      const user = session?.user;
+      if (initialized && !authFailure && currentUser?.id && user?.id === currentUser.id &&
+          user.email === currentUser.email && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
+        currentUser = user;
+        return;
+      }
+      receiveSession(session);
+      const eventRevision = authRevision;
+      setTimeout(() => { if (eventRevision === authRevision) notify(); }, 0);
+    });
     try {
       const { data, error } = await requestWithTimeout(client.auth.getSession(),
         "로그인 상태 확인 시간이 초과되었습니다. 연결을 확인한 뒤 다시 로그인해 주세요.");
@@ -219,8 +249,15 @@
 
   function bindAuth(onChange) {
     if (onChange) {
-      listeners.push(onChange);
-      if (initialized) setTimeout(() => runListener(onChange), 0);
+      // A newly bound listener may also be in a pending auth notification.
+      let seen = -1;
+      const listener = user => {
+        if (seen === authRevision) return;
+        seen = authRevision;
+        return onChange(user);
+      };
+      listeners.push(listener);
+      if (initialized) setTimeout(() => runListener(listener), 0);
     }
     const email = document.getElementById("cloudEmail");
     const password = document.getElementById("cloudPassword");
@@ -252,12 +289,12 @@
     if (!currentUser) return null;
     const owner = currentUser.id;
     const summary = Boolean(options.summary);
-    const key = JSON.stringify([owner, summary, Boolean(options.ledger)]);
+    const view = summary && Object.hasOwn(viewKeys, options.view) ? options.view : "";
+    const key = JSON.stringify([owner, summary, Boolean(options.ledger), view]);
     if (indexRequests.has(key)) return indexRequests.get(key);
     const request = (async () => {
-      const keys = summary ? summaryKeys : savedIndexKeys;
-      const selection = ["id", "brand", "name", "product_type", "size", "condition", "price",
-        "created_at", "updated_at", ...(summary ? [] : ["description"]),
+      const keys = viewKeys[view] || (summary ? summaryKeys : savedIndexKeys);
+      const selection = [...(viewFields[view] || defaultFields), ...(summary ? [] : ["description"]),
         ...keys.map(k => `m_${k.replace(/^__/, "")}:measurements->${k}`)].join(",");
       const products = [];
       // Always advance by raw server rows, even when a whole page is pending or archived.
@@ -290,20 +327,21 @@
   async function listSavedImages(ids) {
     await ready();
     if (!currentUser || !Array.isArray(ids) || ids.length === 0) return [];
+    const owner=currentUser.id;
     const batches = [];
     for (let index = 0; index < ids.length; index += 8) batches.push(ids.slice(index, index + 8));
     const results = await Promise.all(batches.map(async batch => {
+      // Fetch the cover and its legacy fallback only. A row can also contain a full export album.
       const { data, error } = await requestWithTimeout(client.from("saved_products")
-        .select("id,measurements")
+        .select("id,m_cover:measurements->__productImage,m_legacy:measurements->__draft->productImage,m_removed:measurements->__productImageDeletedAt")
         .in("id", batch));
       if (error) throw error;
-      return data.map(row => {
-        let measurements = row.measurements;
-        if (typeof measurements === "string") {
-          try { measurements = JSON.parse(measurements); } catch (_error) { measurements = {}; }
-        }
-        return { id: row.id, productImage: productImage({ measurements }) };
-      });
+      checkOwner(owner);
+      return data.map(row => ({
+        id: row.id,
+        productImage: productImage({measurements:{__productImage:row.m_cover,
+          __draft:{productImage:row.m_legacy},__productImageDeletedAt:row.m_removed}})
+      }));
     }));
     return results.flat();
   }
@@ -311,10 +349,17 @@
   async function listSavedImageIds() {
     await ready();
     if (!currentUser) return [];
-    const { data, error } = await requestWithTimeout(client.from("saved_products").select("id")
-      .or("measurements->>__productImage.not.is.null,measurements->__draft->>productImage.not.is.null"));
-    if (error) throw error;
-    return data.map(row => String(row.id));
+    const owner = currentUser.id, ids = [];
+    for (let offset = 0; ; offset += 500) {
+      const query = client.from("saved_products").select("id")
+        .or("measurements->>__productImage.not.is.null,measurements->__draft->>productImage.not.is.null")
+        .order("id", { ascending: true }).range(offset, offset + 499);
+      const { data, error } = await requestWithTimeout(query);
+      if (error) throw error;
+      checkOwner(owner);
+      for (const row of data) ids.push(String(row.id));
+      if (data.length < 500) return ids;
+    }
   }
 
   async function getSaved(id) {
@@ -357,8 +402,12 @@
       checkOwner(owner);
       const expected = product._expectedUpdatedAt ?? product.updatedAt;
       if (!existing || (expected != null && existing.updatedAt !== expected)) throw conflict();
-      const patch = typeof changes === "function" ? changes(existing.measurements) : changes;
+      if (product._summary && (product.measurements?.__revision ?? 0) !== (existing.measurements.__revision ?? 0)) throw conflict();
+      const patch = typeof changes === "function" ? changes(existing.measurements, existing) : changes;
       const measurements = { ...existing.measurements, ...patch };
+      if (product._summary && patch.__draft) {
+        measurements.__draft = { ...existing.measurements.__draft, ...patch.__draft };
+      }
       const fields = { ...top };
       const price = top.price ?? patch.__finance?.planned;
       if (price != null) {

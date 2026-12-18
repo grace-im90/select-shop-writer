@@ -13,10 +13,10 @@
   const record = p => ({...p,measurements:meta(p),_owner:owner()});
   const changed = "다른 화면에서 변경한 기록입니다. 새로고침한 뒤 다시 확인해 주세요.";
   const guard = id => { if (id !== owner()) throw Error("저장 계정이 변경됐습니다. 새로고침해 주세요."); };
-  async function list(){
+  async function list({view}={}){
     await SelectCloud.ready?.();
     const id = owner();
-    const rows = id==="local"?read():await SelectCloud.listSaved({ledger:true,summary:true});
+    const rows = id==="local"?read():await SelectCloud.listSaved({ledger:true,summary:true,view});
     guard(id);
     if (!Array.isArray(rows)) throw Error("장부를 가져오지 못했습니다.");
     return rows.map(record);
@@ -113,13 +113,16 @@
     if(values.price!=null && (changes.__finance || meta(p).__finance)) {
       changes.__finance={...(changes.__finance || meta(p).__finance),planned:values.price};
     }
-    const next={...p,...values,measurements:{...meta(p),...changes}};
-    if(Object.hasOwn(changes,"__soldAt"))next.soldAt=changes.__soldAt;
-    if (action || changes.__finance || changes.__expense || "__deletedAt" in changes || changes.__kind || values.name || changes.__storageLocation) {
-      changes.__history=history(p,next,action);
+    function withHistory(original) {
+      if (!(action || changes.__finance || changes.__expense || "__deletedAt" in changes || changes.__kind || values.name || changes.__storageLocation)) return changes;
+      const next={...original,...values,measurements:{...meta(original),...changes}};
+      if(Object.hasOwn(changes,"__soldAt"))next.soldAt=changes.__soldAt;
+      return {...changes,__history:history(original,next,action)};
     }
-    if(who==="local")return localPatch(p,changes,values);
-    const result=await SelectCloud.patchLedger(p,changes,values);
+    if(who==="local")return localPatch(p,withHistory(p),values);
+    // Projected rows omit prior history and some snapshot fields. Build the
+    // new event from the full version already read by the guarded cloud write.
+    const result=await SelectCloud.patchLedger(p,(_stored,original)=>withHistory(original),values);
     guard(who);
     if(!result?.id)throw Error("저장에 실패했습니다. 다시 확인해 주세요.");
     return record(result);

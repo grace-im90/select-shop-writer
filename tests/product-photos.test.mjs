@@ -56,7 +56,7 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
         let selected=[...db.values()].filter(row=>this.filters.every(fn=>fn(row)));
         requests.push({selection:this.selection,operation:this.operation,ids:selected.map(row=>row.id)});
         if(failRead&&this.operation==='read'&&this.one)return {data:null,error:new Error('offline')};
-        if(this.selection==='id,measurements'&&delayImages)await delayImages;
+        if(this.selection.startsWith('id,m_cover:')&&delayImages)await delayImages;
         if(this.operation==='update'){selected=selected.map(row=>({...row,...clone(this.patch)}));selected.forEach(row=>db.set(String(row.id),row));}
         if(this.operation==='insert'){const row={id:Math.max(0,...[...db.keys()].map(Number))+1,created_at:new Date().toISOString(),...clone(this.patch)};db.set(String(row.id),row);selected=[row];}
         for(const [key,options]of [...this.orders].reverse())selected.sort((a,b)=>String(a[key]).localeCompare(String(b[key]),'en',{numeric:true})*(options.ascending?1:-1));
@@ -64,7 +64,7 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
         const projected=selected.map(row=>{
           if(this.selection==='*')return clone(row);
           const result={};for(const field of this.selection.split(',')){
-            if(field.includes(':')){const [alias,path]=field.split(':');const key=path.split('->')[1];result[alias]=row.measurements[key]??null;}
+            if(field.includes(':')){const [alias,path]=field.split(':');result[alias]=path.split('->').reduce((v,k)=>v?.[k],row)??null;}
             else result[field]=row[field];
           }return clone(result);
         });
@@ -75,6 +75,7 @@ function harness(rows, { cache = new Map(), visible = 3, file = 'products/index.
   w.supabase={createClient:()=>({from:()=>query(),auth:{getSession:async()=>({data:{session:local?null:{user:{id:'owner',email:'test@example.invalid'}}}}),onAuthStateChange(){}}})};
   w.eval(source('cloud-core.js'));w.eval(source('cloud-patches.js'));
   w.eval(source('ledger.js'));
+  w.eval(source('instagram.js'));
   w.eval(source('products/storage.js'));
   w.eval(source('products/finance.js'));
   // Simulate confirming the sale dialog in tests of product storage.
@@ -94,10 +95,14 @@ test('real cloud API and page render existing photos, load only visible rows, an
   const a=harness(Array.from({length:20},(_,i)=>fixture(i+1)));
   await until(()=>a.images().length===3);
   assert.ok(a.images().every(image=>image.getAttribute('src')===photo.src));
-  const photoRequests=()=>a.requests.filter(r=>r.selection==='id,measurements');
+  const photoRequests=()=>a.requests.filter(r=>r.selection.startsWith('id,m_cover:'));
   assert.equal(new Set(photoRequests().flatMap(r=>r.ids)).size,3);
   const index=a.requests.find(r=>r.selection.includes('m_productCode'));
   assert.ok(index);assert.ok(!index.selection.includes('__draft'));assert.ok(!index.selection.includes('description'));
+  for(const r of photoRequests()){
+    assert.match(r.selection,/m_legacy:measurements->__draft->productImage/);
+    assert.doesNotMatch(r.selection,/__history|__bunjangPhotos|__instagramCaption|,measurements(?:,|$)/);
+  }
   const before=photoRequests().length;
   await a.run('loadSaved()');await tick();
   assert.equal(a.images().length,3);assert.equal(photoRequests().length,before);
@@ -108,7 +113,7 @@ test('real cloud API and page render existing photos, load only visible rows, an
 test('persistent account cache restores thumbnails without downloading them on a new page',async()=>{
   const cache=new Map();const a=harness([fixture(1)],{cache});await until(()=>a.images().length===1);await a.close();
   const b=harness([fixture(1)],{cache});await until(()=>b.images().length===1);
-  assert.equal(b.requests.filter(r=>r.selection==='id,measurements').length,0);await b.close();
+  assert.equal(b.requests.filter(r=>r.selection.startsWith('id,m_cover:')).length,0);await b.close();
 });
 
 test('legacy string and draft photos recover while explicitly deleted photos stay deleted',async()=>{
@@ -175,7 +180,7 @@ test('photo replacement and deletion stay on the target product and do not reloa
 
 test('stale image responses cannot undo a newer photo saved during loading',async()=>{
   const a=harness([fixture(1)]);let release;a.delayImages(new Promise(resolve=>{release=resolve;}));
-  await until(()=>a.requests.some(r=>r.selection==='id,measurements'));
+  await until(()=>a.requests.some(r=>r.selection.startsWith('id,m_cover:')));
   const newer=await a.w.SelectCloud.updateSavedMetadata(1,{__productImage:photo2});
   a.w.newer=newer;a.run('saved[0]=newer;render()');release();
   await until(()=>a.images().length===1);
@@ -305,5 +310,18 @@ test("cloud writer can attach an existing purchase to a prepared listing without
     assert.equal(p.measurements.__kind,"product");assert.equal(p.measurements.__storageLocation,"1호점");
     assert.equal(p.measurements.__productCode,"S014");assert.equal(p.measurements.__finance.purchaseNote,"안감 자수");
     assert.equal(p.measurements.__finance.cost,18000);assert.equal(p.measurements.__finance.purchaseDate,"2024-08-03");
+  }finally{await a.close()}
+});
+
+test("sold listings omit the full description, captions, and history until the row is opened",async()=>{
+  const r=fixture(1);r.measurements.__soldAt="2024-01-03";r.measurements.__finance={actual:18000};
+  const a=harness([r],{file:"products/sold/index.html"});
+  try{
+    await until(()=>a.el("tableBody").querySelector("[data-saved-open]"));
+    assert.ok(a.requests.length);
+    for(const request of a.requests)assert.doesNotMatch(request.selection,/\*|description|__draft|__instagramCaption|__history/);
+    await a.run("showDetail(0)");
+    assert.match(a.el("detailBody").textContent,/상세 설명 1/);
+    assert.equal(a.requests.filter(q=>q.selection==="*").length,1);
   }finally{await a.close()}
 });

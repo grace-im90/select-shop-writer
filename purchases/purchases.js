@@ -57,7 +57,7 @@
     const info = [code(p),date(p) || "매입일 미입력"].filter(Boolean).map(esc).join(" · ");
     const extra = [f.vendor,meta(p).__storageLocation].filter(Boolean).map(esc).join(" · ");
     const state = pending(p) ? "등록 대기" : F.sold(p) ? "판매완료" : "등록 완료";
-    const url = new URLSearchParams({app:"36",purchase:p.id,owner});
+    const url = new URLSearchParams({app:"37",purchase:p.id,owner});
     return `<article class="row">
       <div class="info">
         <div class="meta"><span class="badge${pending(p)?"":" done"}">${state}</span>${info}</div>
@@ -162,7 +162,7 @@
       if (token!==revision) return;
       const id = ledger.owner();
       if (owner!==id) resetOwner();
-      const products = await ledger.list();
+      const products = await ledger.list({view:"purchases"});
       if (token!==revision || ledger.owner()!==id) return;
       data = products.filter(visible);
       owner = id;
@@ -177,7 +177,7 @@
         }
         const p = data.find(v=>String(v.id)===requested);
         requested = null;
-        history.replaceState(null,"","./?app=36");
+        history.replaceState(null,"","./?app=37");
         if (p) openEdit(p);
         else message("message","매입 기록을 찾지 못했습니다. 휴지통을 확인해 주세요.",true);
       }
