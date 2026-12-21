@@ -1,0 +1,89 @@
+(()=>{
+ const $=id=>document.getElementById(id),rpc=ShopSpace.rpc;
+ const node=(tag,text,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+ const mb=n=>(n/1000000).toLocaleString('ko-KR',{maximumFractionDigits:2})+' MB';
+ const show=(text,error=false)=>{const el=$('msg');el.hidden=false;el.textContent=text;el.className=error?'error':''};
+ let busy=false;
+ async function run(action){
+   if(busy)return;
+   busy=true;document.querySelectorAll('#dashboard button').forEach(b=>b.disabled=true);
+   try{await action()}catch(e){show(e.message||'처리하지 못했습니다. 다시 시도하세요.',true)}
+   finally{busy=false;document.querySelectorAll('#dashboard button').forEach(b=>b.disabled=b.dataset.lock==='yes')}
+ }
+ function button(text,action){
+   const e=node('button',text,'light');e.type='button';e.onclick=()=>run(action);return e;
+ }
+ function meter(n,max,title){
+   const box=node('div',''),bar=node('progress','');bar.max=max;bar.value=n;
+   bar.setAttribute('aria-label',title);if(n>=max*.8)bar.className='warn';
+   box.append(node('strong',mb(n)+' / '+mb(max)),bar,node('p',title+' · '+Math.floor(100*n/max)+'% 사용'));return box;
+ }
+ async function update(action,args,msg){
+   await rpc(action,args);await render(false);show(msg);
+ }
+ async function copy(value){
+   await navigator.clipboard.writeText(value);show('복사했습니다.');
+ }
+ async function render(first=true){
+   const p=await rpc('usage');
+   $('dashboard').hidden=false;
+   if(first){
+     $('name').value=p.shop;$('insta').value=p.instagram;
+     $('notice').value=p.notice??(p.manager?window.ShopDefaultNotice:'');
+   }
+   $('plan').textContent=p.plan==='free'?'무료':p.plan;
+   $('total').replaceChildren(meter(p.bytes,p.quota*1000000,'개인 사진 저장소'));
+   $('warning').textContent=p.bytes+240000>p.quota*1000000?'새 사진을 저장할 공간이 부족합니다.':p.bytes>=p.quota*800000?'사진 용량의 80% 이상을 사용했습니다.':'';
+   $('count').textContent=p.records+'건';$('files').textContent=p.files+'장';$('old').textContent=p.legacy+'건';
+   $('admin').hidden=!p.manager;if(!p.manager)return;
+   $('seats').textContent=p.members.length+' / 4명 · 초대 중 '+p.invites.length+'명';
+   const used=p.members.reduce((n,m)=>n+m.bytes,0),assigned=p.members.reduce((n,m)=>n+m.quota,0)+p.invites.length*200;
+   $('meters').replaceChildren(meter(used,1000000000,'새 사진 저장소 · '+assigned+'MB 배정'),meter(p.db,500000000,'데이터베이스'));
+   $('members').replaceChildren();$('invites').replaceChildren();
+   for(const member of p.members){
+     const row=node('div','','row'),desc=node('div',''),input=node('input','');
+     desc.append(node('strong',member.shop),node('p',member.email+' · '+mb(member.bytes)+' 사용'));
+     input.type='number';input.min=1;input.max=800;input.value=member.quota;input.setAttribute('aria-label',member.email+' 용량 MB');
+     row.append(desc,input,node('span','MB'),button('적용',()=>{
+       if(!input.value||!input.reportValidity())throw Error('1~800 사이의 정수를 입력하세요.');
+       return update('quota',{id:member.id,mb:Number(input.value)},'사진 한도를 변경했습니다.');
+     }));$('members').append(row);
+   }
+   const locked=p.members.length+p.invites.length>=4||assigned>600;
+   $('issue').dataset.lock=locked?'yes':'no';$('issue').disabled=locked;
+   for(const i of p.invites){
+     const row=node('div','','row'),desc=node('div','');
+     desc.append(node('code',i.code),node('p',new Date(i.expires).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' 만료 (한국 시간)'));
+     row.append(desc,button('복사',()=>copy(i.code)),button('회수',()=>update('revoke',{code:i.code},'초대를 회수했습니다.')));
+     $('invites').append(row);
+   }
+ }
+ $('clean').onclick=()=>run(async()=>{
+   const list=await rpc('unused');
+   if(!list.length)return show('정리할 사진 파일이 없습니다.');
+   if(!confirm('연결되지 않은 파일 '+list.length+'개를 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.'))return;
+   for(let i=0;i<list.length;i+=50){
+     const {error}=await SelectCloud.client.storage.from('shop-covers').remove(list.slice(i,i+50));
+     if(error)throw error;
+   }
+   await render(false);show('정리 후 용량을 다시 확인했습니다.');
+ });
+ $('copyLink').onclick=()=>run(()=>copy(new URL('./?app=38',location.href).href));
+ $('issue').onclick=()=>run(()=>update('invite',{},'초대코드를 발급했습니다. 아래에서 복사하세요.'));
+ $('settings').onsubmit=e=>{e.preventDefault();run(async()=>{
+   const instagram=$('insta').value.trim().replace(/^@/,'');
+   if(!/^[a-zA-Z0-9_.]{0,30}$/.test(instagram))throw Error('인스타그램 아이디만 입력하세요.');
+   const shop=$('name').value.trim();if(!shop)throw Error('상호명을 입력하세요.');
+   await update('save',{shop,instagram,notice:$('notice').value.trim()},'저장했습니다. 새 판매글에 적용됩니다.');
+   document.querySelector('.brand').lastChild.textContent=shop;
+ })};
+ $('reload').onclick=()=>location.reload();
+ SelectCloud.bindAuth(async user=>{
+   $('guest').hidden=!!user;if(!user)return;
+   SelectCloud.setStatus(user.email+' · 로그인됨');
+   try{
+     if(!await ShopSpace.init()){$('setup').hidden=false;return}
+     await render();
+   }catch(e){show(e.message,true)}
+ });
+})();

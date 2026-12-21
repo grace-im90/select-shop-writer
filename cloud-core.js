@@ -176,6 +176,11 @@
   }
 
   function receiveSession(session) {
+    if(window.ShopSpace && initialized && !authFailure && (currentUser?.id||null)!==(session?.user?.id||null)){
+      document.body.hidden=true;
+      location.replace(location.pathname+"?app=38");
+      return;
+    }
     authRevision++;
     currentUser = session?.user || null;
     authFailure = null;
@@ -194,7 +199,7 @@
     if (!status) return;
     status.textContent = message || (currentUser ? `${currentUser.email} · 클라우드 동기화 중` : "로그인하면 PC와 휴대폰에서 같은 데이터를 볼 수 있습니다.");
     status.classList.toggle("connected", Boolean(currentUser));
-    [email, password, login, signup].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
+    [email, password, login, signup, document.getElementById("inviteCode")].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
     logout?.classList.toggle("hidden", !currentUser);
     sync?.classList.toggle("hidden", !currentUser);
   }
@@ -242,8 +247,12 @@
 
   async function signUp(email, password) {
     updateAuthUI("회원가입 중…");
-    const { data, error } = await client.auth.signUp({ email, password });
-    if (error) throw error;
+    const code=document.getElementById("inviteCode")?.value.trim().toLowerCase();
+    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(code||""))throw Error("운영자가 발급한 초대코드를 입력하세요.");
+    const enabled=await client.rpc("shop_beta_ready");
+    if(enabled.error||!enabled.data)throw Error("초대 가입 서버가 준비되지 않았습니다.");
+    const { data, error } = await client.auth.signUp({ email, password, options:{data:{shop_invite:code}} });
+    if (error) throw Error("가입 실패 · 초대코드 유효기간, 이메일과 비밀번호를 확인하세요. "+error.message);
     if (!data.session) updateAuthUI("인증 메일을 확인한 뒤 로그인해 주세요.");
   }
 
@@ -337,11 +346,11 @@
         .in("id", batch));
       if (error) throw error;
       checkOwner(owner);
-      return data.map(row => ({
+      return Promise.all(data.map(async row => ({
         id: row.id,
-        productImage: productImage({measurements:{__productImage:row.m_cover,
+        productImage: row.m_cover?.path&&!row.m_removed?await ShopSpace.read(row.m_cover.path,true):productImage({measurements:{__productImage:row.m_cover,
           __draft:{productImage:row.m_legacy},__productImageDeletedAt:row.m_removed}})
-      }));
+      })));
     }));
     return results.flat();
   }
@@ -362,7 +371,7 @@
     }
   }
 
-  async function getSaved(id) {
+  async function getSaved(id,raw=false) {
     await ready();
     if (!currentUser) return null;
     const owner = currentUser.id;
@@ -370,7 +379,12 @@
     checkOwner(owner);
     if (error) throw error;
     if (!data) throw new Error("원본을 찾지 못했습니다. 새로고침 후 확인해 주세요.");
-    return savedFromRow(data);
+    const row=savedFromRow(data),m=row.measurements;
+    if(!raw&&m.__productImage?.path){
+      const photo=await ShopSpace.read(m.__productImage.path);
+      checkOwner(owner); ShopSpace.hydrate(m,photo);
+    }
+    return row;
   }
 
   function serializeSave(id, action) {
@@ -398,7 +412,7 @@
     return serializeSave(product.id, async () => {
       await ready();
       checkOwner(owner);
-      const existing = await getSaved(product.id);
+      const existing = await getSaved(product.id,typeof changes!=="function" && !changes?.__productImage);
       checkOwner(owner);
       const expected = product._expectedUpdatedAt ?? product.updatedAt;
       if (!existing || (expected != null && existing.updatedAt !== expected)) throw conflict();
@@ -451,6 +465,8 @@
       }
     }
     product = { ...existing, ...product };
+    const uploaded=await window.ShopSpace?.prepare(measurements,stored,owner);
+    checkOwner(owner);
     const payload = {
       brand: product.brand,
       name: product.name,
@@ -477,7 +493,9 @@
       if (error) throw error;
       if (!data?.id) throw conflict();
       indexRequests.clear();
-      return savedFromRow(data);
+      const result=savedFromRow(data);
+      if(uploaded&&result.measurements.__productImage?.path)ShopSpace.hydrate(result.measurements,uploaded);
+      return result;
     };
     if (measurements.__kind === "expense") {
       delete measurements.__productCode;

@@ -126,7 +126,7 @@
     if(!compact)for(const [key,label] of fields)if(Number(m[key])>0&&/^\d+(?:\.\d+)?$/.test(String(m[key])))specs.push(label+" "+m[key]+"cm");
     const conditionLine=condition&&!privateLine.test(condition)&&/^(?:B|C)(?:\s|\+)/.test(condition)?"상태 · "+condition:"";
     const caution=cautions.join(" ").length>520?"구매 전 상품 설명의 상태와 하자 안내를 꼭 확인해 주세요.":cautions.length?"확인 사항 · "+cautions.join(" "):review?"구매 전 상품 설명의 상태 안내를 꼭 확인해 주세요.":"";
-    const tags=[...new Set(["셀렉상회",tagged(brand),tagged(kind),"구월동빈티지"].filter(Boolean))].map(tag=>"#"+tag).join(" ");
+    const tags=[...new Set([tagged(window.ShopSpace?.profile?.shop||"셀렉상회"),tagged(brand),tagged(kind),window.ShopSpace?.profile&&!window.ShopSpace.profile.manager?"빈티지":"구월동빈티지"].filter(Boolean))].map(tag=>"#"+tag).join(" ");
     const inquiry=fields.length&&specs.some(x=>/cm$/.test(x))?"평소 잘 맞는 옷과 실측을 비교해 보세요. 구매를 원하시면 이 게시물을 DM으로 보내 주세요.":
       ["신발","부츠","로퍼"].includes(kind)?"사이즈나 밑창 상태가 더 궁금하신가요? 이 게시물을 DM으로 보내 주시면 구매 전 확인을 도와드릴게요.":
       "마음에 드셨다면 이 게시물을 DM으로 보내 주세요. 재고 확인 후 구매 방법을 안내해 드릴게요.";

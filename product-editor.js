@@ -95,6 +95,7 @@
     if (file.size > 25 * 1024 * 1024) throw new Error('25MB 이하의 사진을 선택해 주세요.');
     const src = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('사진을 읽지 못했습니다.')); reader.readAsDataURL(file); });
     const img = await new Promise((resolve, reject) => { const item = new Image(); item.onload = () => resolve(item); item.onerror = () => reject(new Error('사진을 열지 못했습니다.')); item.src = src; });
+    if(root.ShopSpace)return image({src:root.ShopSpace.pack(img)});
     const canvas = document.createElement('canvas'), scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     const context = canvas.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -145,7 +146,8 @@
   }
   root.SelectProductEditor = { normalize, image, read, restore, prefill, pending: () => pending };
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    if(root.ShopSpace)root.addEventListener('shop-ready',init,{once:true});
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
   }
 })(typeof window === 'undefined' ? globalThis : window);

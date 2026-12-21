@@ -177,7 +177,7 @@
         }
         const p = data.find(v=>String(v.id)===requested);
         requested = null;
-        history.replaceState(null,"","./?app=37");
+        history.replaceState(null,"","./?app=38");
         if (p) openEdit(p);
         else message("message","매입 기록을 찾지 못했습니다. 휴지통을 확인해 주세요.",true);
       }

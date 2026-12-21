@@ -151,7 +151,7 @@
       lackingFee && `비용 미입력 ${lackingFee}건은 0원으로 계산합니다.`].filter(Boolean).join(" ");
     const undated = products.filter(r=>!r.buy && r.cost!=null);
     const waiting = products.filter(r=>r.pending);
-    $("notice").innerHTML = (waiting.length ? `<a href="../purchases/?app=37">촬영 전 매입 ${waiting.length}건 · ${money(sum(waiting,"cost"))} 등록하기 →</a>`:"")+
+    $("notice").innerHTML = (waiting.length ? `<a href="../purchases/?app=38">촬영 전 매입 ${waiting.length}건 · ${money(sum(waiting,"cost"))} 등록하기 →</a>`:"")+
       (missing.length ? `<button data-tab="3">전체 상품 중 ${missing.length}개에 입력할 항목이 있습니다. ${undated.length ? "매입일 미입력 "+money(sum(undated,"cost"))+"은 월별 매입액에서 제외됩니다. " : ""}확인하기 →</button>` : "");
     insights(sales,costs);
     chart();
@@ -190,7 +190,7 @@
     if (r.historical) return "<small>확정 이력</small>";
     if (r.pending) {
       const id = encodeURIComponent(r.p.id), user = encodeURIComponent(owner ?? "local");
-      return `<a class="action" href="../purchases/?app=37&edit=${id}&owner=${user}">수정</a> <a class="action primary" href="../?app=37&purchase=${id}&owner=${user}">상품 등록</a>`;
+      return `<a class="action" href="../purchases/?app=38&edit=${id}&owner=${user}">수정</a> <a class="action primary" href="../?app=38&purchase=${id}&owner=${user}">상품 등록</a>`;
     }
     return `<button data-edit="${i}">${tab===5?"정산 수정":"수정"}</button> ${!r.sold?`<button class="primary" data-sale="${i}">판매완료</button>`:""}`;
   }

@@ -263,6 +263,9 @@
     modal.querySelector("#productImageModalTitle").textContent = title;
     modal.querySelector("#productImageModalPreview").src = image.src;
     imageModalId = product.id;
+    if(image.previewPath)ShopSpace.read(image.previewPath).then(p=>{
+      if(imageModalId===product.id)modal.querySelector("#productImageModalPreview").src=p.src;
+    }).catch(()=>{if(imageModalId===product.id)modal.querySelector("#productImageModalTitle").textContent=title+" · 미리보기";});
     imageModalPreviousFocus = document.activeElement;
     modal.hidden = false;
     document.body.classList.add("product-image-modal-open");
@@ -695,6 +698,7 @@
   }
 
   function compressedImageSrc(image) {
+    if(window.ShopSpace)return ShopSpace.pack(image);
     const maxBytes = 150 * 1024;
     for (const maxWidth of [720, 540, 360]) {
       const canvas = resizeToCanvas(image, maxWidth, maxWidth);
