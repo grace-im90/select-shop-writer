@@ -178,7 +178,7 @@
   function receiveSession(session) {
     if(window.ShopSpace && initialized && !authFailure && (currentUser?.id||null)!==(session?.user?.id||null)){
       document.body.hidden=true;
-      location.replace(location.pathname+"?app=38");
+      location.replace(location.pathname+"?app=39");
       return;
     }
     authRevision++;
@@ -197,9 +197,9 @@
     const logout = document.getElementById("cloudLogout");
     const sync = document.getElementById("cloudSync");
     if (!status) return;
-    status.textContent = message || (currentUser ? `${currentUser.email} · 클라우드 동기화 중` : "로그인하면 PC와 휴대폰에서 같은 데이터를 볼 수 있습니다.");
+    status.textContent = message || (signup && !currentUser ? "" : currentUser ? `${currentUser.email} · 클라우드 동기화 중` : "로그인하면 PC와 휴대폰에서 같은 데이터를 볼 수 있습니다.");
     status.classList.toggle("connected", Boolean(currentUser));
-    [email, password, login, signup, document.getElementById("inviteCode")].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
+    [email, password, login, signup, document.getElementById("joinLink"), document.getElementById("inviteCode")].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
     logout?.classList.toggle("hidden", !currentUser);
     sync?.classList.toggle("hidden", !currentUser);
   }
@@ -273,22 +273,30 @@
     const login = document.getElementById("cloudLogin");
     const signup = document.getElementById("cloudSignup");
     const logout = document.getElementById("cloudLogout");
-    login && (login.onclick = async () => {
+    const loginForm = document.getElementById("loginForm");
+    if(login) (loginForm || login)[loginForm ? "onsubmit" : "onclick"] = async event => {
+      event?.preventDefault();
       try {
         if (!email.value || !password.value) throw new Error("이메일과 비밀번호를 입력해 주세요.");
         await signIn(email.value.trim(), password.value);
       } catch (error) {
         updateAuthUI(error.message || "로그인하지 못했습니다.");
       }
-    });
-    signup && (signup.onclick = async () => {
+    };
+    if(signup) signup.form.onsubmit = async event => {
+      event.preventDefault();
+      if (signup.disabled) return;
+      signup.disabled=true;
       try {
+        if (password.value !== document.getElementById("confirmPassword").value) throw Error("비밀번호가 일치하지 않습니다.");
         if (!email.value || password.value.length < 6) throw new Error("이메일과 6자리 이상의 비밀번호를 입력해 주세요.");
         await signUp(email.value.trim(), password.value);
       } catch (error) {
         updateAuthUI(error.message || "회원가입하지 못했습니다.");
+      } finally {
+        signup.disabled=false;
       }
-    });
+    };
     logout && (logout.onclick = () => client.auth.signOut());
     updateAuthUI();
   }

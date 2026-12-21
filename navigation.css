@@ -1,0 +1,49 @@
+html{scrollbar-gutter:stable}
+body>header,body>header.top{display:block;padding:0;background:#fff;border-bottom:1px solid #dee6ee}
+body header .shop-head{
+  width:94%;max-width:1440px;min-height:80px;margin:auto;padding:12px 0;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:12px
+}
+.shop-head>div,.shop-head>.brand{min-width:0}
+.shop-head>.brand{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+header.top .shop-head h1{font-size:19px;line-height:25px}
+.shop-head h1,.shop-head .brandline{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.shop-head>#refresh{grid-column:3;justify-self:end;margin:0}
+body header .shop-head nav{
+  grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(7,92px);
+  width:auto;gap:3px;margin:0;padding:0;justify-content:center
+}
+body header .shop-head nav a{
+  display:block;text-align:center;white-space:nowrap;font:700 13px/20px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  letter-spacing:-.03em;color:#52617a;border:0;padding:9px 0;margin:0;border-radius:9px;text-decoration:none;
+  overflow:hidden;text-overflow:ellipsis
+}
+body header .shop-head nav a:hover{background:#eff5ff;color:#2154b0}
+body header .shop-head nav a[aria-current]{background:#245ecc;color:white}
+body header .shop-head nav [data-account]:not([aria-current]){color:#116b60}
+#joinLink{display:inline-flex;align-items:center;justify-content:center;border:1px solid #b9cdef;border-radius:8px;color:#2056b3;background:white;font-size:13px;font-weight:700;line-height:19px;padding:7px 13px;white-space:nowrap;text-decoration:none}
+#joinLink:hover{background:#edf4ff}
+#joinLink.hidden{display:none}
+#signedIn.entry,#guest.entry{margin:0 auto;max-width:450px;box-shadow:0 8px 28px #13274308}
+.entry h1{font-size:27px;margin:3px 0 8px}
+.entry :is(button,#joinLink){width:100%;min-height:46px;margin-top:12px;font-size:15px}
+.entry input{margin-bottom:0}
+.entry hr~p{text-align:center;margin:0}
+.entry p a{margin-left:6px}
+.entry #cloudStatus{color:#b43b26;overflow-wrap:anywhere}
+.entry #cloudStatus:empty{display:none}
+main:has(#loginForm):has(#guest:not([hidden])) .auth{justify-content:center;text-align:center}
+@media(max-width:1160px){
+  body header .shop-head{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:44px auto;gap:9px}
+  .shop-head>#refresh{grid-column:2;grid-row:1}
+  body header .shop-head nav{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(7,minmax(0,92px))}
+}
+@media(max-width:700px){
+  body header .shop-head nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body header .shop-head nav [data-account]{grid-column:span 2}
+  body header .shop-head nav a{font-size:12px;padding:7px 0}
+  .cloudbar:has(#joinLink:not(.hidden)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cloudbar:has(#joinLink:not(.hidden)) input{width:100%;min-width:0}
+  .cloudbar #cloudStatus{grid-column:1/-1}
+}

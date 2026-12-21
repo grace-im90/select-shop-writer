@@ -121,15 +121,8 @@ https://www.instagram.com/selectshop343/`;
   }
   window.ShopSpace={key,init,rpc,pack,prepare,hydrate,read,get profile(){return profile}};
   document.addEventListener('DOMContentLoaded',()=>{
-    const signup=document.getElementById('cloudSignup');
-    if(signup){
-      signup.textContent='초대 가입';
-      const code=document.createElement('input');code.id='inviteCode';code.placeholder='초대코드 (가입 시)';code.setAttribute('aria-label','초대코드');
-      signup.before(code);
-      code.classList.toggle('hidden',!!cloud()?.user);
-    }
     const link=document.querySelector('[data-account]');
-    if(link)link.href=new URL('account/?app=38',root).href;
+    if(link)link.href=new URL('account/?app=39',root).href;
     cloud()?.ready().then(init).catch(e=>cloud().setStatus('매장 설정 확인 실패 · '+e.message));
   });
 })();

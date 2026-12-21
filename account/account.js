@@ -68,7 +68,7 @@
    }
    await render(false);show('정리 후 용량을 다시 확인했습니다.');
  });
- $('copyLink').onclick=()=>run(()=>copy(new URL('./?app=38',location.href).href));
+ $('copyLink').onclick=()=>run(()=>copy(new URL('../signup/?app=39',location.href).href));
  $('issue').onclick=()=>run(()=>update('invite',{},'초대코드를 발급했습니다. 아래에서 복사하세요.'));
  $('settings').onsubmit=e=>{e.preventDefault();run(async()=>{
    const instagram=$('insta').value.trim().replace(/^@/,'');
@@ -79,7 +79,7 @@
  })};
  $('reload').onclick=()=>location.reload();
  SelectCloud.bindAuth(async user=>{
-   $('guest').hidden=!!user;if(!user)return;
+   $('shopHeading').hidden=!user;$('guest').hidden=!!user;if(!user)return;
    SelectCloud.setStatus(user.email+' · 로그인됨');
    try{
      if(!await ShopSpace.init()){$('setup').hidden=false;return}

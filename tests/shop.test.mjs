@@ -38,6 +38,24 @@ test('all ledger screens link to shop settings and load the storage adapter',()=
  for(const path of ['','products/','products/sold/','records/','purchases/','finance/']){
    const html=source(path+'index.html');
    assert.match(html,/data-account href=/);
-   assert.ok(html.includes('shop.js?v=38')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
+   assert.ok(html.includes('shop.js?v=39')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
  }
+});
+test('guest links point to a separate invite-only registration form',()=>{
+ for(const path of ['','products/','products/sold/','records/','purchases/','finance/','account/']){
+   const dom=new JSDOM(source(path+'index.html'),{url:'https://example.org/shop/'+path});
+   const doc=dom.window.document;
+   assert.ok(doc.querySelector('#cloudLogin'));
+   assert.equal(doc.querySelector('#inviteCode,#cloudSignup'),null);
+   assert.equal(new URL(doc.querySelector('#joinLink').href).pathname,'/shop/signup/');
+   assert.equal(doc.querySelectorAll('.shop-head nav a').length,7);
+   dom.window.close();
+ }
+ const dom=new JSDOM(source('signup/index.html'));
+ const doc=dom.window.document;
+ assert.equal(doc.querySelector('#cloudLogin'),null);
+ assert.ok(doc.querySelector('form #inviteCode[required]'));
+ assert.ok(doc.querySelector('form #cloudSignup'));
+ assert.equal(doc.querySelectorAll('[autocomplete="new-password"]').length,2);
+ dom.window.close();
 });
