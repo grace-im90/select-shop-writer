@@ -2,10 +2,16 @@
 
 #removedPanel{margin:18px 0;padding:14px;background:#f6f8fb;border-radius:12px}
 #removedPanel summary{font-weight:700;cursor:pointer}
-#removeDialog{width:min(420px,92%);padding:24px;border:0;border-radius:18px;color:inherit;overflow-wrap:anywhere;box-shadow:0 15px 60px #13274430}
-#removeDialog::backdrop{background:#11244280}
+:is(#removeDialog,#purgeDialog){width:min(420px,92%);padding:24px;border:0;border-radius:18px;color:inherit;overflow-wrap:anywhere;box-shadow:0 15px 60px #13274430}
+:is(#removeDialog,#purgeDialog)::backdrop{background:#11244280}
 #removeDialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
 #removeEmail{margin-top:0}
 button.danger{background:#b02832;color:white}
 button.danger.light{background:#fff1f1;color:#a4272e}
 @media(max-width:560px){#members .row>div{flex-basis:100%}#members .row{gap:6px}#members .row button{padding:10px;font-size:13px}#members .row input{width:72px}}
+
+#purgeDialog .irreversible{font-weight:700;color:#a4272e}
+#purgeEmail{margin-top:0}
+.purgeActions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#purgeSubmit:disabled{opacity:.45}
+@media(max-width:650px){#removedList .row>div{flex-basis:100%}#removedList button{font-size:13px;padding:9px}}

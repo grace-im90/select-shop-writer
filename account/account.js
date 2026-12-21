@@ -31,6 +31,46 @@
    await closed;
    if(dialog.returnValue==='remove')await update('remove',{id:member.id,email:member.email},'사용자를 삭제했습니다. 삭제한 사용자에서 복구할 수 있습니다.');
  }
+ function counts(m){
+   return '장부 '+m.records+'건 · 재고 '+m.inventory+'건 · 사진 파일 '+m.files+'개 ('+mb(m.bytes)+')';
+ }
+ async function purge(m){
+   const dialog=$('purgeDialog'),input=$('purgeConfirm'),submit=$('purgeSubmit');
+   $('purgeShop').textContent=m.shop;
+   $('purgeEmail').textContent=m.email;
+   $('purgeCounts').textContent=counts(m);
+   input.value='';submit.disabled=true;dialog.returnValue='cancel';
+   input.oninput=()=>{submit.disabled=!input.value.trim()||input.value.trim()!==m.email};
+   $('purgeCancel').onclick=()=>dialog.close('cancel');
+   const closed=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+   dialog.showModal();
+   await closed;
+   if(dialog.returnValue!=='purge'||!input.value.trim()||input.value.trim()!==m.email)return;
+   const args={id:m.id,email:input.value.trim(),removed_at:m.removed_at};
+   input.value='';
+   let previous='',deleted=0;
+   try{
+     while(true){
+       show('영구 삭제 중 · 사진 파일 '+deleted+'개 처리');
+       const result=await rpc('purge',args);
+       if(result.done===true)break;
+       const paths=result.paths;
+       if(!Array.isArray(paths)||!paths.length||paths[0]===previous||
+         paths.some(path=>!path.startsWith(m.id+'/')||path.split('/').length!==2)){
+         throw Error('사진 삭제 결과를 확인할 수 없습니다.');
+       }
+       previous=paths[0];
+       const {error}=await SelectCloud.client.storage.from('shop-covers').remove(paths);
+       if(error)throw error;
+       deleted+=paths.length;
+     }
+   }catch(e){
+     await render(false).catch(()=>{});
+     throw Error('삭제 완료를 확인하지 못했습니다. 새로고침 후 삭제 상태를 확인하세요. '+e.message);
+   }
+   await render(false);
+   show('매장 데이터를 영구 삭제했습니다. 로그인 계정은 유지됩니다.');
+ }
  async function copy(value){
    await navigator.clipboard.writeText(value);show('복사했습니다.');
  }
@@ -72,9 +112,16 @@
      const row=node('div','','row'),desc=node('div','');
      desc.append(node('strong',m.shop),node('p',m.email+' · '+new Date(m.removed_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' 삭제'),
        node('p','사진 '+mb(m.bytes)+' 보관 · 복구 시 '+m.quota+' MB 배정'));
-     row.append(desc,button('복구',()=>{
-       if(confirm(m.email+' 계정의 매장 접근 권한을 복구할까요?'))return update('restore',{id:m.id},'사용자를 복구했습니다.');
+     row.append(desc);
+     if(m.purged_at)desc.append(node('p','데이터 삭제 완료 · 복구 시 빈 매장'));
+     else if(m.purging)desc.append(node('p','삭제 진행 중 · 완료 전에는 복구할 수 없습니다.'));
+     if(!m.purging)row.append(button('복구',()=>{
+       if(confirm(m.email+(m.purged_at?' 계정을 빈 매장으로 복구할까요?':' 계정의 매장 접근 권한을 복구할까요?')))return update('restore',{id:m.id},'사용자를 복구했습니다.');
      }));
+     if(!m.purged_at && typeof m.purging==='boolean' && m.id!==p.id){
+       const clear=button(m.purging?'삭제 이어하기':'데이터 영구 삭제',()=>purge(m));
+       clear.className='danger light';row.append(clear);
+     }
      $('removedList').append(row);
    }
    const locked=p.members.length+p.invites.length>=4||assigned>600;
