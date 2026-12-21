@@ -6,9 +6,9 @@
  let busy=false;
  async function run(action){
    if(busy)return;
-   busy=true;document.querySelectorAll('#dashboard button').forEach(b=>b.disabled=true);
+   busy=true;document.querySelectorAll('#dashboard button:not(dialog button)').forEach(b=>b.disabled=true);
    try{await action()}catch(e){show(e.message||'처리하지 못했습니다. 다시 시도하세요.',true)}
-   finally{busy=false;document.querySelectorAll('#dashboard button').forEach(b=>b.disabled=b.dataset.lock==='yes')}
+   finally{busy=false;document.querySelectorAll('#dashboard button:not(dialog button)').forEach(b=>b.disabled=b.dataset.lock==='yes')}
  }
  function button(text,action){
    const e=node('button',text,'light');e.type='button';e.onclick=()=>run(action);return e;
@@ -20,6 +20,16 @@
  }
  async function update(action,args,msg){
    await rpc(action,args);await render(false);show(msg);
+ }
+ async function confirmRemoval(member){
+   const dialog=$('removeDialog');
+   $('removeShop').textContent=member.shop;
+   $('removeEmail').textContent=member.email;
+   dialog.returnValue='cancel';
+   const closed=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+   dialog.showModal();
+   await closed;
+   if(dialog.returnValue==='remove')await update('remove',{id:member.id,email:member.email},'사용자를 삭제했습니다. 삭제한 사용자에서 복구할 수 있습니다.');
  }
  async function copy(value){
    await navigator.clipboard.writeText(value);show('복사했습니다.');
@@ -37,8 +47,9 @@
    $('count').textContent=p.records+'건';$('files').textContent=p.files+'장';$('old').textContent=p.legacy+'건';
    $('admin').hidden=!p.manager;if(!p.manager)return;
    $('seats').textContent=p.members.length+' / 4명 · 초대 중 '+p.invites.length+'명';
-   const used=p.members.reduce((n,m)=>n+m.bytes,0),assigned=p.members.reduce((n,m)=>n+m.quota,0)+p.invites.length*200;
-   $('meters').replaceChildren(meter(used,1000000000,'새 사진 저장소 · '+assigned+'MB 배정'),meter(p.db,500000000,'데이터베이스'));
+   const removed=p.removed||[];
+   const used=p.members.concat(removed).reduce((n,m)=>n+m.bytes,0),assigned=p.allocated!=null?Math.ceil(p.allocated/1000000):p.members.reduce((n,m)=>n+m.quota,0)+p.invites.length*200;
+   $('meters').replaceChildren(meter(used,1000000000,'새 사진 저장소 · '+assigned+'MB 배정·보관'),meter(p.db,500000000,'데이터베이스'));
    $('members').replaceChildren();$('invites').replaceChildren();
    for(const member of p.members){
      const row=node('div','','row'),desc=node('div',''),input=node('input','');
@@ -47,7 +58,24 @@
      row.append(desc,input,node('span','MB'),button('적용',()=>{
        if(!input.value||!input.reportValidity())throw Error('1~800 사이의 정수를 입력하세요.');
        return update('quota',{id:member.id,mb:Number(input.value)},'사진 한도를 변경했습니다.');
-     }));$('members').append(row);
+     }));
+     if(p.removed && member.id!==p.id){
+       const del=button('사용자 삭제',()=>confirmRemoval(member));
+       del.className='danger light';row.append(del);
+     }
+     $('members').append(row);
+   }
+   $('removedPanel').hidden=!removed.length;
+   $('removedTitle').textContent='삭제한 사용자 ('+removed.length+'명)';
+   $('removedList').replaceChildren();
+   for(const m of removed){
+     const row=node('div','','row'),desc=node('div','');
+     desc.append(node('strong',m.shop),node('p',m.email+' · '+new Date(m.removed_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' 삭제'),
+       node('p','사진 '+mb(m.bytes)+' 보관 · 복구 시 '+m.quota+' MB 배정'));
+     row.append(desc,button('복구',()=>{
+       if(confirm(m.email+' 계정의 매장 접근 권한을 복구할까요?'))return update('restore',{id:m.id},'사용자를 복구했습니다.');
+     }));
+     $('removedList').append(row);
    }
    const locked=p.members.length+p.invites.length>=4||assigned>600;
    $('issue').dataset.lock=locked?'yes':'no';$('issue').disabled=locked;
