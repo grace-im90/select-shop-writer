@@ -33,13 +33,19 @@
   <link rel="stylesheet" href="shop-nav.css?v=38">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="caption.css?v=38">
-<link rel="stylesheet" href="navigation.css?v=39"></head>
+<link rel="stylesheet" href="navigation.css?v=41"></head>
 <body>
-  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매글 메이커</h1></div><nav class="topnav" aria-label="주요 메뉴"><a class="on" aria-current="page" href="./?app=39" target="_top">판매글 작성</a><a href="products/?app=39" target="_top">상품 목차</a><a href="products/sold/?app=39" target="_top">판매완료</a><a href="purchases/?app=39" target="_top">매입 장부</a><a href="finance/?app=39" target="_top">매출·매입</a><a href="records/?app=39" target="_top">기록·백업</a><a data-account href="account/?app=39">내 매장</a></nav></div></header>
+  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매글 메이커</h1></div><nav class="topnav" aria-label="주요 메뉴"><a class="on" aria-current="page" href="./?app=41" target="_top">판매글 작성</a><a href="products/?app=41" target="_top">상품 목차</a><a href="products/sold/?app=41" target="_top">판매완료</a><a href="purchases/?app=41" target="_top">매입 장부</a><a href="finance/?app=41" target="_top">매출·매입</a><a href="records/?app=41" target="_top">기록·백업</a><a data-account href="account/?app=41">내 매장</a></nav></div></header>
   <section class="cloudbar">
-    <input id="cloudEmail" type="email" placeholder="클라우드 로그인 이메일" autocomplete="email">
-    <input id="cloudPassword" type="password" placeholder="비밀번호" autocomplete="current-password">
-    <button id="cloudLogin" class="primary" type="button">로그인</button><a class="join-link" id="joinLink" href="signup/?app=39">회원가입</a>
+    <form id="loginForm" method="post" autocomplete="on" onsubmit="return false">
+<input id="cloudEmail" name="username" required type="email" placeholder="아이디 (이메일)" autocomplete="username">
+    <input id="cloudPassword" name="password" required type="password" placeholder="비밀번호" autocomplete="current-password">
+    <div class="save-login">
+<label><input type="checkbox" id="rememberEmail">아이디 저장</label>
+<label title="개인 기기에서만 사용하세요"><input type="checkbox" id="rememberPassword">비밀번호 저장</label>
+<span id="saveHint" hidden>비밀번호는 브라우저에서 저장하세요.</span>
+</div>
+<button id="cloudLogin" class="primary" type="submit">로그인</button></form><a class="join-link" id="joinLink" href="signup/?app=41">회원가입</a>
     
     <button id="cloudLogout" class="hidden" type="button">로그아웃</button>
     <button id="cloudSync" class="hidden" type="button">↻ 지금 동기화</button>
@@ -49,7 +55,7 @@
     <section class="card editor" id="editor">
       <div class="head"><div><span class="step">01</span><h2>상품 정보</h2></div><span class="badge">자동 저장</span></div>
       <section id="purchaseBox" class="purchaseBox" aria-label="매입 정보">
-        <div class="bar"><strong>매입 정보</strong><a href="purchases/?app=39">매입 장부 열기 →</a></div>
+        <div class="bar"><strong>매입 정보</strong><a href="purchases/?app=41">매입 장부 열기 →</a></div>
         <label for="purchaseSelect">촬영 전 기록 불러오기</label>
         <select id="purchaseSelect"><option value="">직접 입력</option></select>
         <p id="buyHelp" role="status">기록한 매입이 있으면 선택하세요. 매입 정보는 판매글에 복사되지 않습니다.</p>
@@ -111,8 +117,8 @@
   </script>
   <script src="title-copy.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="shop.js?v=39"></script>
-  <script src="cloud-core.js?v=39"></script>
+  <script src="shop.js?v=41"></script>
+  <script src="cloud-core.js?v=41"></script>
   <script src="ledger.js?v=38"></script>
   <script src="instagram.js?v=38"></script>
   <script src="products/finance.js?v=38"></script>

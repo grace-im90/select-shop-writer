@@ -38,7 +38,7 @@ test('all ledger screens link to shop settings and load the storage adapter',()=
  for(const path of ['','products/','products/sold/','records/','purchases/','finance/']){
    const html=source(path+'index.html');
    assert.match(html,/data-account href=/);
-   assert.ok(html.includes('shop.js?v=39')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
+   assert.ok(html.includes('shop.js?v=41')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
  }
 });
 test('guest links point to a separate invite-only registration form',()=>{
@@ -58,4 +58,40 @@ test('guest links point to a separate invite-only registration form',()=>{
  assert.ok(doc.querySelector('form #cloudSignup'));
  assert.equal(doc.querySelectorAll('[autocomplete="new-password"]').length,2);
  dom.window.close();
+});
+test('login forms support password managers and opt-in email storage',()=>{
+ for(const path of ['','account/','products/','products/sold/','records/','purchases/','finance/']){
+   const dom=new JSDOM(source(path+'index.html'));
+   const form=dom.window.document.querySelector('#loginForm');
+   assert.equal(form.method,'post');
+   assert.equal(form.elements.username.autocomplete,'username');
+   assert.equal(form.elements.password.autocomplete,'current-password');
+   assert.equal(form.querySelector('#rememberEmail').checked,false);
+   assert.equal(form.querySelector('#rememberPassword').checked,false);
+   dom.window.close();
+ }
+});
+test('failed login cannot store credentials and clearing email removes the saved id',async t=>{
+ const dom=new JSDOM(source('account/index.html'),{url:'https://example.org/account/',runScripts:'outside-only'});
+ t.after(()=>dom.window.close());
+ const w=dom.window,el=id=>w.document.getElementById(id);
+ let calls=0;
+ w.PasswordCredential=class {};
+ w.navigator.credentials={store(){calls++}};
+ w.supabase={createClient:()=>({auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}}),signInWithPassword:async()=>({error:{message:'invalid'}})}})};
+ const key='select-shop-writer:remembered-email';
+ w.localStorage.setItem(key,'old@example.org');
+ w.eval(source('cloud-core.js'));
+ await w.SelectCloud.ready();
+ w.SelectCloud.bindAuth();
+ assert.equal(el('cloudEmail').value,'old@example.org');
+ el('rememberEmail').click();
+ assert.equal(w.localStorage.getItem(key),null);
+ el('rememberEmail').click();
+ el('rememberPassword').click();
+ el('cloudPassword').value='invalid secret';
+ await el('loginForm').onsubmit(new w.Event('submit'));
+ assert.equal(el('cloudStatus').textContent,'invalid');
+ assert.equal(calls,0);
+ assert.equal(w.localStorage.length,0);
 });

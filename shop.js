@@ -122,7 +122,7 @@ https://www.instagram.com/selectshop343/`;
   window.ShopSpace={key,init,rpc,pack,prepare,hydrate,read,get profile(){return profile}};
   document.addEventListener('DOMContentLoaded',()=>{
     const link=document.querySelector('[data-account]');
-    if(link)link.href=new URL('account/?app=39',root).href;
+    if(link)link.href=new URL('account/?app=41',root).href;
     cloud()?.ready().then(init).catch(e=>cloud().setStatus('매장 설정 확인 실패 · '+e.message));
   });
 })();

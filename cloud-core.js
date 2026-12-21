@@ -178,7 +178,7 @@
   function receiveSession(session) {
     if(window.ShopSpace && initialized && !authFailure && (currentUser?.id||null)!==(session?.user?.id||null)){
       document.body.hidden=true;
-      location.replace(location.pathname+"?app=39");
+      location.replace(location.pathname+"?app=41");
       return;
     }
     authRevision++;
@@ -199,7 +199,7 @@
     if (!status) return;
     status.textContent = message || (signup && !currentUser ? "" : currentUser ? `${currentUser.email} · 클라우드 동기화 중` : "로그인하면 PC와 휴대폰에서 같은 데이터를 볼 수 있습니다.");
     status.classList.toggle("connected", Boolean(currentUser));
-    [email, password, login, signup, document.getElementById("joinLink"), document.getElementById("inviteCode")].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
+    [document.getElementById("loginForm"), email, password, login, signup, document.getElementById("joinLink"), document.getElementById("inviteCode")].forEach(element => element?.classList.toggle("hidden", Boolean(currentUser)));
     logout?.classList.toggle("hidden", !currentUser);
     sync?.classList.toggle("hidden", !currentUser);
   }
@@ -219,6 +219,8 @@
         currentUser = user;
         return;
       }
+      // A password login redirects only after the browser has received the save request.
+      if (event === "SIGNED_IN" && pendingEmail && user?.email?.toLowerCase() === pendingEmail) return;
       receiveSession(session);
       const eventRevision = authRevision;
       setTimeout(() => { if (eventRevision === authRevision) notify(); }, 0);
@@ -239,10 +241,55 @@
     }
   }
 
-  async function signIn(email, password) {
+  const emailKey = "select-shop-writer:remembered-email";
+  let pendingEmail = "";
+  function setupRemember(form, email) {
+    const remember = form.querySelector("#rememberEmail");
+    const save = form.querySelector("#rememberPassword");
+    if (!remember || !save) return;
+    try {
+      const saved = localStorage.getItem(emailKey);
+      if (saved && !email.value) email.value = saved;
+      remember.checked = !!saved && saved === email.value;
+    } catch { remember.disabled = true; }
+    remember.onchange = () => {
+      if (!remember.checked) {
+        try { localStorage.removeItem(emailKey); } catch {}
+      }
+    };
+    const hint = form.querySelector("#saveHint");
+    if (!window.PasswordCredential || !navigator.credentials?.store) {
+      save.closest("label").hidden = true;
+      hint.hidden = false;
+    } else {
+      save.onchange = () => {
+        hint.textContent = "개인 기기에서만 사용하세요. 브라우저에서 저장을 승인해 주세요.";
+        hint.hidden = !save.checked;
+      };
+    }
+  }
+
+  async function signIn(email, password, form) {
     updateAuthUI("로그인 중…");
-    const { error } = await client.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    pendingEmail = email.toLowerCase();
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data?.session) throw Error("로그인 상태를 확인할 수 없습니다.");
+      try {
+        if (form?.querySelector("#rememberEmail")?.checked) localStorage.setItem(emailKey, email);
+        else localStorage.removeItem(emailKey);
+      } catch { /* Private browsing may block storage. */ }
+      if (form?.querySelector("#rememberPassword")?.checked && window.PasswordCredential && navigator.credentials?.store) {
+        try {
+          const credential = new PasswordCredential({id:email, password});
+          await Promise.race([navigator.credentials.store(credential), new Promise(resolve=>setTimeout(resolve, 4000))]);
+        } catch { /* Browser preferences can prevent saving. */ }
+      }
+      location.replace(location.pathname + "?app=41");
+    } finally {
+      pendingEmail = "";
+    }
   }
 
   async function signUp(email, password) {
@@ -274,13 +321,17 @@
     const signup = document.getElementById("cloudSignup");
     const logout = document.getElementById("cloudLogout");
     const loginForm = document.getElementById("loginForm");
+    if(loginForm) setupRemember(loginForm, email);
     if(login) (loginForm || login)[loginForm ? "onsubmit" : "onclick"] = async event => {
       event?.preventDefault();
+      if(login.disabled) return;
+      login.disabled=true;
       try {
         if (!email.value || !password.value) throw new Error("이메일과 비밀번호를 입력해 주세요.");
-        await signIn(email.value.trim(), password.value);
+        await signIn(email.value.trim(), password.value, loginForm);
       } catch (error) {
         updateAuthUI(error.message || "로그인하지 못했습니다.");
+        login.disabled=false;
       }
     };
     if(signup) signup.form.onsubmit = async event => {
