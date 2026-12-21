@@ -71,8 +71,37 @@
    await render(false);
    show('매장 데이터를 영구 삭제했습니다. 로그인 계정은 유지됩니다.');
  }
- async function copy(value){
-   await navigator.clipboard.writeText(value);show('복사했습니다.');
+ const signupURL=new URL('../signup/?app=43',location.href).href;
+ function inviteText(i,expires){
+   return `[셀렉상회 무료 베타 초대]
+안녕하세요! 상품과 매입·판매 내역을 관리할 수 있는 나만의 매장을 만들어 보세요.
+
+가입 링크
+${signupURL}
+
+일회용 초대코드
+${i.code}
+
+가입 방법
+1. 위 코드를 복사한 뒤 가입 링크를 열어 주세요.
+2. 초대코드를 붙여넣고 이메일과 비밀번호(6자 이상)를 입력해 주세요.
+3. 비밀번호를 한 번 더 입력하고 ‘회원가입’을 누르면 내 매장이 열립니다.
+
+${expires} (한국 시간)까지 한 번만 사용할 수 있어요. 다른 분께는 공유하지 말아 주세요.`;
+ }
+ async function copy(value,preview,feedback){
+   try{
+     await navigator.clipboard.writeText(value);
+   }catch{
+     if(!preview)throw Error('자동 복사가 차단됐습니다. 주소나 코드를 직접 복사하세요.');
+     preview.parentElement.open=true;
+     preview.focus();preview.select();preview.setSelectionRange(0,value.length);
+     if(!document.execCommand?.('copy')){
+       feedback.textContent='선택된 문구를 직접 복사하세요.';return;
+     }
+   }
+   if(feedback)feedback.textContent='초대 문자를 복사했습니다. 문자 앱에 붙여넣으세요.';
+   else show('복사했습니다.');
  }
  async function render(first=true){
    const p=await rpc('usage');
@@ -129,8 +158,19 @@
    for(const i of p.invites){
      const row=node('div','','row'),desc=node('div','');
      desc.append(node('code',i.code),node('p',new Date(i.expires).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' 만료 (한국 시간)'));
-     row.append(desc,button('복사',()=>copy(i.code)),button('회수',()=>update('revoke',{code:i.code},'초대를 회수했습니다.')));
-     $('invites').append(row);
+     const expires=new Date(i.expires).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+     const preview=node('details','', 'invitePreview'),area=node('textarea','');
+     const feedback=node('p','');feedback.setAttribute('role','status');
+     area.readOnly=true;area.rows=12;area.value=inviteText(i,expires);
+     area.setAttribute('aria-label','초대 문자 내용');
+     preview.append(node('summary','문자 미리보기'),area);
+     const send=button('초대 문자 복사',()=>{
+       if(Date.parse(i.expires)<=Date.now())throw Error('만료된 코드입니다. 새로 발급하세요.');
+       return copy(area.value,area,feedback);
+     });
+     send.className='inviteCopy';
+     row.append(desc,send,button('코드만 복사',()=>copy(i.code)),button('회수',()=>update('revoke',{code:i.code},'초대를 회수했습니다.')));
+     $('invites').append(row,feedback,preview);
    }
  }
  $('clean').onclick=()=>run(async()=>{
@@ -143,7 +183,7 @@
    }
    await render(false);show('정리 후 용량을 다시 확인했습니다.');
  });
- $('copyLink').onclick=()=>run(()=>copy(new URL('../signup/?app=39',location.href).href));
+ $('copyLink').onclick=()=>run(()=>copy(signupURL));
  $('issue').onclick=()=>run(()=>update('invite',{},'초대코드를 발급했습니다. 아래에서 복사하세요.'));
  $('settings').onsubmit=e=>{e.preventDefault();run(async()=>{
    const instagram=$('insta').value.trim().replace(/^@/,'');

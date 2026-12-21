@@ -15,3 +15,9 @@ button.danger.light{background:#fff1f1;color:#a4272e}
 .purgeActions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 #purgeSubmit:disabled{opacity:.45}
 @media(max-width:650px){#removedList .row>div{flex-basis:100%}#removedList button{font-size:13px;padding:9px}}
+.invitePreview{padding:10px 0 14px;border-bottom:1px solid #dde7ef}
+.invitePreview summary{cursor:pointer;color:#2354a3;font-weight:650}
+.invitePreview textarea{font-size:16px;line-height:1.55;word-break:normal}
+#invites [role=status]{color:#116557;margin:8px 0 0}
+#invites [role=status]:empty{display:none}
+@media(max-width:700px){#invites .row>div{flex-basis:100%}#invites .row{gap:6px}#invites button{font-size:13px;padding:10px}}

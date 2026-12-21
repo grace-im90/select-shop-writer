@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {JSDOM} from 'jsdom';
 const source=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
-async function setup(t,manager=false){
+async function setup(t,manager=false,invites=[]){
   const dom=new JSDOM(source('account/index.html'),{url:'https://example.org/account/',runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,doc=w.document;
   const m={id:'test',email:'demo@example.org',shop:'나의 가게',bytes:165000000,quota:200,plan:'free',notice:'기본 문구',instagram:'shop',manager};
   const requests=[];
   w.SelectCloud={user:m,ready:async()=>m,bindAuth:fn=>fn(m),setStatus(){},client:{rpc:async(_,args)=>{
-    requests.push(args);return {data:{...m,records:30,legacy:2,files:14,db:42000000,members:[m],invites:[]}};
+    requests.push(args);return {data:{...m,records:30,legacy:2,files:14,db:42000000,members:[m],invites}};
   }}};
   w.eval(source('shop.js').replace('document.currentScript.src','"https://example.org/shop.js"'));
   w.eval(source('account/account.js'));
@@ -94,4 +94,17 @@ test('failed login cannot store credentials and clearing email removes the saved
  assert.equal(el('cloudStatus').textContent,'invalid');
  assert.equal(calls,0);
  assert.equal(w.localStorage.length,0);
+});
+test('invitation copies just the selected code with link, instructions and expiry',async t=>{
+ const {w,el}=await setup(t,true,['first-code','second-code'].map(code=>({code,expires:'2099-05-01T00:00:00Z'})));
+ let text='';
+ Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async value=>{text=value}}});
+ el('invites').querySelectorAll('.inviteCopy')[1].click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(text,/https:\/\/example.org\/signup\//);
+ assert.match(text,/second-code/);
+ assert.doesNotMatch(text,/first-code/);
+ assert.match(text,/가입 방법/);
+ assert.match(text,/2099/);
+ assert.equal(text,el('invites').querySelectorAll('textarea')[1].value);
 });
