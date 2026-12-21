@@ -9,6 +9,9 @@ create table shop_private.members(
  quota int not null default 200 check(quota between 1 and 800));
 create table shop_private.invites(
  code uuid primary key default gen_random_uuid(), expires timestamptz not null default now()+interval '7 days');
+alter table shop_private.members enable row level security;
+alter table shop_private.invites enable row level security;
+revoke all on shop_private.members, shop_private.invites from public,anon,authenticated;
 do $$
 declare who uuid;
 begin
