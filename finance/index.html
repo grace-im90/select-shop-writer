@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="../navigation.css?v=41"></head>
 <body>
 <header><div class="wrap header shop-head">
-  <a class="brand" href="../products/?app=45"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
-  <nav aria-label="주요 메뉴"><a href="../?app=45&new=1">판매글 작성</a><a href="../products/?app=45">상품 목차</a><a href="../products/sold/?app=45">판매완료</a><a href="../purchases/?app=45">매입 장부</a><a href="./?app=45" aria-current="page">매출·매입</a><a href="../records/?app=45">기록·백업</a><a data-account href="../account/?app=45">내 매장</a></nav>
+  <a class="brand" href="../products/?app=46"><img src="../icon.svg" width="34" height="34" alt="">셀렉상회</a>
+  <nav aria-label="주요 메뉴"><a href="../?app=46&new=1">판매글 작성</a><a href="../products/?app=46">상품 목차</a><a href="../products/sold/?app=46">판매완료</a><a href="../purchases/?app=46">매입 장부</a><a href="./?app=46" aria-current="page">매출·매입</a><a href="../records/?app=46">기록·백업</a><a data-account href="../account/?app=46">내 매장</a></nav>
   <button id="refresh" aria-label="데이터 새로고침"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg>새로고침</button>
 </div></header>
 <main class="wrap">
@@ -25,7 +25,7 @@
 <label title="개인 기기에서만 사용하세요"><input type="checkbox" id="rememberPassword">비밀번호 저장</label>
 <span id="saveHint" hidden>비밀번호는 브라우저에서 저장하세요.</span>
 </div>
-<button id="cloudLogin">로그인</button></form><a class="join-link" id="joinLink" href="../signup/?app=45">회원가입</a><button id="cloudLogout" class="hidden">로그아웃</button>
+<button id="cloudLogin">로그인</button></form><a class="join-link" id="joinLink" href="../signup/?app=46">회원가입</a><button id="cloudLogout" class="hidden">로그아웃</button>
   </section>
   <div class="heading">
     <h1>매출·매입 대시보드</h1>
@@ -53,7 +53,7 @@
     </section>
     <div class="notice" id="notice"></div>
     <section class="ledger">
-      <div class="line"><h2>거래 내역</h2><div class="tools"><a href="../purchases/?app=45">매입 장부 ↗</a><button id="download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 내려받기</button></div></div>
+      <div class="line"><h2>거래 내역</h2><div class="tools"><a href="../purchases/?app=46">매입 장부 ↗</a><button id="download"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>CSV 내려받기</button></div></div>
       <div class="toolbar"><div id="tabs"></div>
         <div class="tools">
           <select id="channel" aria-label="판매처 선택"></select>
@@ -76,7 +76,7 @@
       <p>매입액은 매입일 기준으로 촬영 전 임시 매입도 포함합니다. 날짜가 없는 금액은 전체 기간에만 포함됩니다. 판매 예정액과 판매중 재고에는 임시 매입이 포함되지 않습니다.</p>
       <p>판매이익은 실제 판매가와 매입가가 모두 있는 상품의 매출에서 해당 원가와 수수료·배송비를 뺀 값입니다. 비용 미입력은 잠정적으로 0원으로 계산합니다. 영업이익은 이 판매이익에서 조회 기간에 등록한 운영 지출을 뺀 값입니다.</p>
       <p>정산은 현재 판매완료 상품만 집계합니다. 반품 상품은 제외합니다. 정산액은 실제 판매가에서 수수료와 배송비를 뺀 추정액으로 실제 입금액과 다를 수 있습니다. 입금 대기는 전체 기간, 입금 완료는 입금일 기준입니다.</p>
-      <p>CSV는 선택한 탭과 검색 조건에 맞는 행만 저장합니다. 전체 데이터는 <a href="../records/?app=45">기록·백업</a>에서 관리하세요.</p>
+      <p>CSV는 선택한 탭과 검색 조건에 맞는 행만 저장합니다. 전체 데이터는 <a href="../records/?app=46">기록·백업</a>에서 관리하세요.</p>
     </details>
   </div>
 </main>
@@ -96,7 +96,7 @@
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shop.js?v=45"></script>
-  <script src="../cloud-core.js?v=41"></script>
+  <script src="../cloud-core.js?v=46"></script>
 <script src="../products/finance.js?v=38"></script>
 <script src="../ledger.js?v=38"></script>
 <script src="dashboard.js?v=38"></script>

@@ -115,7 +115,7 @@
 
   const ledgerKeys = ["__kind", "__deletedAt", "__history", "__returns", "__expense", "__finance",
     "__importKey", "__importVersion", "__purchaseRegisteredAt", "__revision"];
-  const summaryKeys = [...ledgerKeys, "__productCode", "__storageLocation", "__uploadSites", "__soldAt",
+  const summaryKeys = [...ledgerKeys, "__barcode", "__orderqueen", "__productCode", "__storageLocation", "__uploadSites", "__soldAt",
     "__status", "__productImageDeletedAt", "__bunjangExport", "__bunjangPhotoCount"];
   const savedIndexKeys = [...summaryKeys, "length", "shoulder", "chest", "sleeve", "waist", "hip",
     "thigh", "rise", "hem", "__draft", "__brand", "__name", "__productType", "__size", "__condition",
@@ -128,7 +128,8 @@
   const viewKeys = {
     writer: [...itemKeys, "__storageLocation"],
     purchases: stockKeys,
-    catalog: [...stockKeys, "__purchaseRegisteredAt", "__uploadSites", "__productImageDeletedAt"],
+    bulk: ["__kind","__productCode","__barcode","__orderqueen","__deletedAt","__soldAt"],
+    catalog: [...stockKeys, "__barcode", "__orderqueen", "__purchaseRegisteredAt", "__uploadSites", "__productImageDeletedAt"],
     sold: [...stockKeys, "__returns"],
     finance: [...itemKeys, "__soldAt", "__returns", "__expense"]
   };
@@ -510,7 +511,7 @@
     const incoming = normalizeMeasurements(product.measurements);
     const stored = normalizeMeasurements(existing?.measurements);
     const measurements = product._summary ? { ...stored, ...incoming } : { ...incoming };
-    for (const key of [...ledgerKeys, "__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
+    for (const key of [...ledgerKeys, "__barcode", "__orderqueen", "__productImage", "__productCode", "__storageLocation", "__uploadSites", "__instagramCaption", "__productImageDeletedAt", "__bunjangPhotos", "__bunjangPhotoCount", "__bunjangSettings", "__bunjangExport"]) {
       if (!Object.prototype.hasOwnProperty.call(incoming, key) && Object.prototype.hasOwnProperty.call(stored, key)) measurements[key] = stored[key];
     }
     measurements.__revision = (Number(stored.__revision ?? incoming.__revision) || 0) + 1;

@@ -1,0 +1,22 @@
+main{width:min(1180px,94%)}
+.title{margin:15px 0 22px}
+#cloudStatus{font-size:13px;color:#576b89;overflow-wrap:anywhere}
+#upload strong{display:inline;font-size:inherit;letter-spacing:normal}
+.picker{margin:20px 0;padding:22px;background:#f4f8ff;border:1px dashed #98b6ea;border-radius:13px;text-align:center}
+.picker label{margin:0;font-size:16px}
+.picker input{max-width:100%;width:345px;background:white;cursor:pointer}
+.picker p{margin:4px 0 0}
+summary{cursor:pointer;color:#325a93;font-weight:650}
+#info,#done{padding:14px;background:#e5f5ee;color:#116557;border-radius:9px;overflow-wrap:anywhere}
+#info.error{color:#962e23;background:#fff1e9}
+.scroll{overflow:auto;max-height:52vh;border:1px solid #dce4ef;border-radius:10px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;text-align:left}
+th,td{white-space:nowrap;padding:11px;border-bottom:1px solid #e4ebf4}
+th{position:sticky;top:0;background:#f0f5fa;z-index:1}
+td{max-width:280px;white-space:normal;overflow-wrap:anywhere;min-width:87px}
+td:nth-child(-n+2){min-width:32px}td:nth-child(4){min-width:170px}td:nth-child(11){min-width:140px}
+td:nth-child(3){color:#116557;min-width:120px}
+tr.skip{background:#fff7f1}tr.skip td:nth-child(3){color:#a23420}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#245ecc;vertical-align:middle}
+.bottom{margin-top:18px;font-weight:700}
+@media(max-width:650px){.picker{padding:12px}#template,#save{width:100%}h1{font-size:24px}section{padding:14px}}

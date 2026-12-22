@@ -26,9 +26,9 @@
   <link rel="stylesheet" href="../shop-nav.css?v=38">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="../caption.css?v=38">
-<link rel="stylesheet" href="../navigation.css?v=41"></head>
+<link rel="stylesheet" href="../navigation.css?v=41"><style>@media(max-width:820px){.intro .intro-actions .new:last-child{grid-column:1/-1}}</style></head>
 <body>
-  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 상품 목차</h1></div><nav class="topnav" aria-label="주요 메뉴"><a href="../?app=45" target="_top">판매글 작성</a><a class="on" aria-current="page" href="../products/?app=45" target="_top">상품 목차</a><a href="../products/sold/?app=45" target="_top">판매완료</a><a href="../purchases/?app=45" target="_top">매입 장부</a><a href="../finance/?app=45" target="_top">매출·매입</a><a href="../records/?app=45" target="_top">기록·백업</a><a data-account href="../account/?app=45">내 매장</a></nav></div></header>
+  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 상품 목차</h1></div><nav class="topnav" aria-label="주요 메뉴"><a href="../?app=46" target="_top">판매글 작성</a><a class="on" aria-current="page" href="../products/?app=46" target="_top">상품 목차</a><a href="../products/sold/?app=46" target="_top">판매완료</a><a href="../purchases/?app=46" target="_top">매입 장부</a><a href="../finance/?app=46" target="_top">매출·매입</a><a href="../records/?app=46" target="_top">기록·백업</a><a data-account href="../account/?app=46">내 매장</a></nav></div></header>
   <section class="cloudbar">
     <form id="loginForm" method="post" autocomplete="on" onsubmit="return false">
 <input id="cloudEmail" name="username" required type="email" placeholder="아이디 (이메일)" autocomplete="username">
@@ -38,14 +38,14 @@
 <label title="개인 기기에서만 사용하세요"><input type="checkbox" id="rememberPassword">비밀번호 저장</label>
 <span id="saveHint" hidden>비밀번호는 브라우저에서 저장하세요.</span>
 </div>
-<button id="cloudLogin" class="primary" type="submit">로그인</button></form><a class="join-link" id="joinLink" href="../signup/?app=45">회원가입</a>
+<button id="cloudLogin" class="primary" type="submit">로그인</button></form><a class="join-link" id="joinLink" href="../signup/?app=46">회원가입</a>
     
     <button id="cloudLogout" class="hidden" type="button">로그아웃</button>
     <button id="cloudSync" class="hidden" type="button">↻ 지금 동기화</button>
     <span id="cloudStatus" class="cloud-status">클라우드 연결 준비 중…</span>
   </section>
   <main class="wrap">
-    <div class="intro"><div><h2>상품 목록</h2><p>판매완료 처리한 상품은 이 목록에서 숨겨지고 판매완료 페이지로 이동합니다.</p></div><div class="intro-actions"><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/sold/?app=45" target="_top">판매완료 목록</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=45&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
+    <div class="intro"><div><h2>상품 목록</h2><p>판매완료 처리한 상품은 이 목록에서 숨겨지고 판매완료 페이지로 이동합니다.</p></div><div class="intro-actions"><a class="new secondary" href="./import.html?app=46">엑셀 일괄등록</a><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/sold/?app=46" target="_top">판매완료 목록</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=46&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
     <section class="summary"><article><span>판매중 상품</span><b id="savedTotal">0개</b></article><article><span>판매완료</span><b id="soldTotal">0개</b></article></section>
     <section class="panel">
       <div class="list-search-title"><b>등록 상품 검색</b><span>상품명을 클릭하면 제목이 복사됩니다.</span></div>
@@ -87,7 +87,7 @@
   <script src="../title-copy.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../shop.js?v=45"></script>
-  <script src="../cloud-core.js?v=41"></script>
+  <script src="../cloud-core.js?v=46"></script>
   <script src="../products/storage.js?v=45"></script>
   <script src="../products/photo-cache.js?v=38"></script>
   <script src="../products/management.js?v=38"></script>
@@ -101,7 +101,7 @@
     async function loadSaved(){const started=performance.now();let message="";try{await SelectCloud.ready();const who=ShopLedger.owner();if(saved.some(p=>p._owner&&p._owner!==who)){saved=[];closeDetail();if(typeof closeEdit==="function")closeEdit();document.querySelector(".finance-dialog[open] button[type=button]")?.click()}const [cloud]=await Promise.all([SelectCloud.user?SelectCloud.listSaved({summary:true,view:"catalog"}):null,window.ShopSpace?.init?.()]);ShopLedger.guard(who);if(SelectCloud.user&&!Array.isArray(cloud))throw Error("상품을 불러오지 못했습니다.");saved=(cloud??ShopLedger.read()).filter(ShopLedger.ordinary).map(p=>({...p,_owner:who}));updateSavedCounts()}catch(error){message=error.message||"저장 상품을 불러오지 못했습니다."}render();$("status").dataset.loadMs=String(Math.round(performance.now()-started));if(message){$("status").textContent=message;SelectCloud.setStatus(message)}return !message}
     function updateSavedCounts(){const active=saved.filter(p=>!isSold(p)).length,soldCount=saved.filter(isSold).length;$("savedTotal").textContent=active.toLocaleString("ko-KR")+"개";$("soldTotal").textContent=soldCount.toLocaleString("ko-KR")+"개"}
     function productCreatedTime(p){const created=Date.parse(measurementsOf(p).__purchaseRegisteredAt||p?.createdAt||"");if(Number.isFinite(created))return created;const numericId=Number(p?.id);if(Number.isFinite(numericId))return numericId;const fallback=Date.parse(p?.updatedAt||"");return Number.isFinite(fallback)?fallback:0}
-    function filtered(){const q=$("query").value.toLowerCase().replace(/\s+/g,"");const source=saved.filter(p=>!isSold(p)).map(p=>({p,time:productCreatedTime(p)})).sort((a,b)=>b.time-a.time||String(b.p.id??"").localeCompare(String(a.p.id??""))).map(row=>row.p);if(!q)return source;return source.filter(p=>{const stored=measurementsOf(p);return Object.values({location:measurementsOf(p).__storageLocation,name:p.name,brand:p.brand,code:p.code||stored.__productCode||"",barcode:p.barcode,size:p.size}).join(" ").toLowerCase().replace(/\s+/g,"").includes(q)})}
+    function filtered(){const q=$("query").value.toLowerCase().replace(/\s+/g,"");const source=saved.filter(p=>!isSold(p)).map(p=>({p,time:productCreatedTime(p)})).sort((a,b)=>b.time-a.time||String(b.p.id??"").localeCompare(String(a.p.id??""))).map(row=>row.p);if(!q)return source;return source.filter(p=>{const stored=measurementsOf(p);return Object.values({location:measurementsOf(p).__storageLocation,name:p.name,brand:p.brand,code:p.code||stored.__productCode||"",barcode:stored.__barcode||stored.__orderqueen?.barcode||p.barcode,size:p.size}).join(" ").toLowerCase().replace(/\s+/g,"").includes(q)})}
     let detailProduct=null;
     function measurementsOf(p){const value=p?.measurements;if(!value)return{};if(typeof value==="string"){try{return JSON.parse(value)||{}}catch(_error){return{}}}return typeof value==="object"?value:{}}
     function draftOf(p){const stored=measurementsOf(p);return stored.__draft&&typeof stored.__draft==="object"?stored.__draft:{}}

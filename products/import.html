@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상품 일괄등록 | 셀렉상회</title><link rel="stylesheet" href="../account/account.css?v=45"><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../navigation.css?v=41"><link rel="stylesheet" href="bulk.css?v=46"></head>
+<body>
+<header><div class="shop-head"><a class="brand" href="../products/?app=46"><img src="../icon.svg" width="31" height="31" alt="">셀렉상회</a>
+<nav aria-label="주요 메뉴"><a href="../?app=46">판매글 작성</a><a href="../products/?app=46" aria-current="page">상품 목차</a><a href="../products/sold/?app=46">판매완료</a><a href="../purchases/?app=46">매입 장부</a><a href="../finance/?app=46">매출·매입</a><a href="../records/?app=46">기록·백업</a><a data-account href="../account/?app=46">내 매장</a></nav></div></header>
+<main>
+<a href="./?app=46">← 상품 목차</a>
+<div class="line title"><h1>엑셀 일괄등록</h1><span id="cloudStatus" role="status">로그인 확인 중…</span></div>
+<section id="upload">
+<div class="line"><h2>판매할 상품을 한 번에 등록하세요</h2><button class="light" id="template">↓ 엑셀 양식 다운로드</button></div>
+<p>첫 시트에 <strong>상품명과 판매예정가</strong>를 입력하세요. 품번을 비우면 자동으로 발급합니다. 예시는 양식의 두 번째 시트에서 확인하세요.</p>
+<div class="picker">
+<label for="file">상품 파일 선택</label>
+<input id="file" type="file" accept=".xlsx,.xls" disabled>
+<p>엑셀 XLSX · XLS / 한 번에 최대 500개, 5MB</p>
+</div>
+<a id="login" hidden href="../account/?app=46">내 매장에 로그인한 뒤 상품 목차에서 다시 열어 주세요 →</a>
+<details><summary>입력 항목과 중복 기준</summary>
+<p>상품 종류는 상의, 하의, 아우터, 원피스, 신발 중 하나를 입력하세요. 비우면 상의로 등록됩니다. 컨디션은 S, A, B+, B, C를 지원합니다.</p>
+<p>매입일은 YYYY-MM-DD, 금액은 원 단위로 입력하세요. 바코드와 품번은 엑셀에서 텍스트 형식을 사용하세요. 사진은 등록 후 상품 목차에서 추가할 수 있습니다.</p>
+<p>기존 장부와 파일 안의 품번·바코드 중복을 제외합니다. 식별번호가 없으면 상품명·브랜드·사이즈를 함께 비교합니다. 별도 상품은 다른 품번을 지정하세요. 기존 기록은 덮어쓰지 않습니다.</p>
+<p>오더퀸 메뉴명, 판매가격, 바코드번호, 메뉴코드 열도 읽습니다. 매출내역 파일은 사용할 수 없습니다.</p></details>
+</section>
+<p role="status" id="info" hidden></p>
+<section id="preview" hidden>
+<div class="line"><h2>등록 전 확인</h2><span id="counts"></span></div>
+<p>체크한 상품만 판매 중으로 등록합니다. 제외된 행은 원본 파일을 수정해 다시 선택하세요.</p>
+<div class="scroll"><table><thead><tr><th><input id="all" type="checkbox" aria-label="등록 가능 상품 전체 선택"></th>
+<th>행</th><th>검사 결과</th><th>상품명</th><th>판매예정가</th><th>매입가</th><th>브랜드</th><th>종류</th><th>사이즈</th><th>품번</th><th>바코드</th><th>보관 위치</th><th>매입일</th><th>매입처</th><th>컨디션</th><th>상품 설명</th><th>메모</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="line bottom"><span id="sum"></span><button id="save" disabled>선택 등록</button></div>
+</section>
+<a id="done" hidden href="./?app=46">등록한 상품 확인하기 →</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shop.js?v=45"></script><script src="../cloud-core.js?v=46"></script><script src="../ledger.js?v=38"></script>
+<script src="bulk.js?v=46"></script><script src="import.js?v=46"></script>
+</body></html>
