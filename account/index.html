@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>내 매장 | 셀렉상회</title><link rel="stylesheet" href="account.css?v=43"><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../navigation.css?v=41"></head>
+<title>내 매장 | 셀렉상회</title><link rel="stylesheet" href="account.css?v=45"><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../navigation.css?v=41"></head>
 <body>
-<header><div class="shop-head"><a class="brand" href="../products/?app=41"><img src="../icon.svg" width="31" height="31" alt="">셀렉상회</a>
-<nav aria-label="주요 메뉴"><a href="../?app=41">판매글 작성</a><a href="../products/?app=41">상품 목차</a><a href="../products/sold/?app=41">판매완료</a><a href="../purchases/?app=41">매입 장부</a><a href="../finance/?app=41">매출·매입</a><a href="../records/?app=41">기록·백업</a><a data-account href="./" aria-current="page">내 매장</a></nav></div></header>
+<header><div class="shop-head"><a class="brand" href="../products/?app=45"><img src="../icon.svg" width="31" height="31" alt="">셀렉상회</a>
+<nav aria-label="주요 메뉴"><a href="../?app=45">판매글 작성</a><a href="../products/?app=45">상품 목차</a><a href="../products/sold/?app=45">판매완료</a><a href="../purchases/?app=45">매입 장부</a><a href="../finance/?app=45">매출·매입</a><a href="../records/?app=45">기록·백업</a><a data-account href="./" aria-current="page">내 매장</a></nav></div></header>
 <main>
 <div id="shopHeading" class="line" hidden><div><small>SHOP SETTINGS</small><h1>내 매장</h1></div><button id="reload" class="light">새로고침</button></div>
 <div class="auth"><span role="status" id="cloudStatus">계정 확인 중…</span><button id="cloudLogout" class="hidden light">로그아웃</button></div>
@@ -19,15 +19,15 @@
 <span id="saveHint" hidden>비밀번호는 브라우저에서 저장하세요.</span>
 </div>
 <button id="cloudLogin" type="submit">로그인</button></form>
-<hr><p>초대코드를 받으셨나요?</p><a class="join-link" id="joinLink" href="../signup/?app=41">회원가입</a></section>
-<section hidden id="setup"><h2>서버 연결 준비 중</h2><p>매장 설정과 초대는 서버에 회원 관리 기능을 설치한 뒤 열립니다. 기존 장부와 상품은 그대로 이용할 수 있습니다.</p><a href="../records/?app=41">기록·백업 열기 →</a></section>
+<hr><p>초대코드를 받으셨나요?</p><a class="join-link" id="joinLink" href="../signup/?app=45">회원가입</a></section>
+<section hidden id="setup"><h2>서버 연결 준비 중</h2><p>매장 설정과 초대는 서버에 회원 관리 기능을 설치한 뒤 열립니다. 기존 장부와 상품은 그대로 이용할 수 있습니다.</p><a href="../records/?app=45">기록·백업 열기 →</a></section>
 <div id="dashboard" hidden>
 <div class="grid">
 <section><div class="line"><h2>사진 저장 공간</h2><b id="plan">무료</b></div>
 <div id="total"></div><p id="warning"></p>
 <dl><dt>전체 장부</dt><dd id="count"></dd><dt>새 저장소 대표사진</dt><dd id="files"></dd><dt>기존 장부 내 사진</dt><dd id="old"></dd></dl>
 <p>대표사진과 목록용 사진의 용량을 합산합니다. 기존 장부에 포함된 사진은 별도로 보존됩니다. 사진 공간이 가득 차도 사진 없이 상품과 매입을 기록할 수 있습니다.</p>
-<a href="../records/?app=41">사진 포함 장부 백업 →</a>
+<a href="../records/?app=45">사진 포함 장부 백업 →</a>
 <hr><button class="light" id="clean">사용하지 않는 사진 확인</button><p>교체·삭제 후 하루 이상 지난 미연결 파일만 확인합니다. 판매완료와 휴지통에 연결된 사진은 유지합니다.</p></section>
 <section><h2>판매글 기본 설정</h2>
 <form id="settings"><label>상호명<input id="name" maxlength="32" required></label>
@@ -35,6 +35,14 @@
 <label>기본 안내 문구<textarea rows="8" id="notice" maxlength="2400" placeholder="매장 위치, 배송비, 교환·환불 안내 등을 적어 주세요."></textarea></label>
 <p>새 판매글에 기본으로 들어갑니다. 이미 저장한 글은 유지됩니다.</p><button>설정 저장</button></form></section>
 </div>
+<section id="locations" hidden>
+<small>내 매장 설정</small><h2>보관 위치</h2>
+<p>상품과 매입 장부에서 사용할 위치를 위에서부터 순서대로 표시합니다. 이름을 바꾸거나 목록에서 지워도 이미 등록한 상품의 위치는 유지됩니다.</p>
+<form id="locationForm">
+<div id="locationRows"></div>
+<div class="line"><button type="button" class="light" id="addLocation">＋ 위치 추가</button><button>위치 저장</button></div>
+<p id="locationStatus" role="status"></p>
+</form></section>
 <section id="admin" hidden>
 <div class="line"><div><small>ADMIN</small><h2>회원 및 용량 관리</h2></div><b id="seats"></b></div>
 <div id="meters" class="grid"></div><p>사진 배정 한도는 총 800MB입니다. 초대 한 건에 200MB를 확보합니다. DB 수치는 프로젝트 전체 규모이며 전송량은 Supabase 사용량 메뉴에서 확인하세요.</p>
@@ -65,4 +73,4 @@
 <p>‘초대 문자 복사’를 누르면 가입 링크, 초대코드와 가입 방법이 함께 복사됩니다. 초대할 분에게만 보내세요. 발급 후 7일 동안 한 번 사용할 수 있습니다.</p>
 <button id="copyLink" class="light">가입 주소 복사</button><div id="invites"></div>
 </section></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../shop.js?v=41"></script><script src="../cloud-core.js?v=41"></script><script src="account.js?v=43"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../shop.js?v=45"></script><script src="../cloud-core.js?v=41"></script><script src="account.js?v=45"></script></body></html>

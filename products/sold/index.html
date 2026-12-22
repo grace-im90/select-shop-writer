@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="../../navigation.css?v=41"></head>
 <body>
-  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매완료</h1></div><nav class="topnav" aria-label="주요 메뉴"><a href="../../?app=41" target="_top">판매글 작성</a><a href="../../products/?app=41" target="_top">상품 목차</a><a class="on" aria-current="page" href="../../products/sold/?app=41" target="_top">판매완료</a><a href="../../purchases/?app=41" target="_top">매입 장부</a><a href="../../finance/?app=41" target="_top">매출·매입</a><a href="../../records/?app=41" target="_top">기록·백업</a><a data-account href="../../account/?app=41">내 매장</a></nav></div></header>
+  <header class="top"><div class="shop-head"><div><div class="brandline">SELECT SHOP 343</div><h1>셀렉상회 판매완료</h1></div><nav class="topnav" aria-label="주요 메뉴"><a href="../../?app=45" target="_top">판매글 작성</a><a href="../../products/?app=45" target="_top">상품 목차</a><a class="on" aria-current="page" href="../../products/sold/?app=45" target="_top">판매완료</a><a href="../../purchases/?app=45" target="_top">매입 장부</a><a href="../../finance/?app=45" target="_top">매출·매입</a><a href="../../records/?app=45" target="_top">기록·백업</a><a data-account href="../../account/?app=45">내 매장</a></nav></div></header>
   <section class="cloudbar">
     <form id="loginForm" method="post" autocomplete="on" onsubmit="return false">
 <input id="cloudEmail" name="username" required type="email" placeholder="아이디 (이메일)" autocomplete="username">
@@ -36,18 +36,18 @@
 <label title="개인 기기에서만 사용하세요"><input type="checkbox" id="rememberPassword">비밀번호 저장</label>
 <span id="saveHint" hidden>비밀번호는 브라우저에서 저장하세요.</span>
 </div>
-<button id="cloudLogin" class="primary" type="submit">로그인</button></form><a class="join-link" id="joinLink" href="../../signup/?app=41">회원가입</a>
+<button id="cloudLogin" class="primary" type="submit">로그인</button></form><a class="join-link" id="joinLink" href="../../signup/?app=45">회원가입</a>
     
     <button id="cloudLogout" class="hidden" type="button">로그아웃</button>
     <button id="cloudSync" class="hidden" type="button">↻ 지금 동기화</button>
     <span id="cloudStatus" class="cloud-status">클라우드 연결 준비 중…</span>
   </section>
   <main class="wrap">
-    <div class="intro"><div><h2>판매완료 상품</h2><p>상품 목차에서 판매완료 처리한 상품만 이 페이지에 표시됩니다.</p></div><div class="intro-actions"><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/?app=41" target="_top">상품 목차로</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=41&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
+    <div class="intro"><div><h2>판매완료 상품</h2><p>상품 목차에서 판매완료 처리한 상품만 이 페이지에 표시됩니다.</p></div><div class="intro-actions"><a class="new secondary" href="https://grace-im90.github.io/select-shop-writer/products/?app=45" target="_top">상품 목차로</a><a class="new" href="https://grace-im90.github.io/select-shop-writer/?app=45&new=1" target="_top">＋ 새 판매글 작성</a></div></div>
     <section class="summary"><article><span>판매완료</span><b id="soldTotal">0개</b></article><article><span>판매중 상품</span><b id="activeTotal">0개</b></article></section>
     <section class="panel">
       <div class="list-search-title"><b>판매완료 검색</b><span>상품명을 클릭하면 제목이 복사됩니다.</span></div>
-      <div class="tools"><div class="search"><span>⌕</span><input id="query" placeholder="상품명·품번·브랜드·사이즈 검색" autocomplete="off"></div></div>
+      <div class="tools"><div class="search"><span>⌕</span><input id="query" placeholder="상품명·품번·브랜드·사이즈·보관 위치 검색" autocomplete="off"></div></div>
       <div id="status" class="status">판매완료 상품을 불러오는 중입니다.</div>
       <div class="tablewrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table><div id="empty" class="empty hidden"></div></div>
       <div class="pager"><button id="prev">이전</button><span id="pageInfo"></span><button id="next">다음</button></div>
@@ -62,9 +62,9 @@
   </div>
   <script src="../../title-copy.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../shop.js?v=41"></script>
+  <script src="../../shop.js?v=45"></script>
   <script src="../../cloud-core.js?v=41"></script>
-  <script src="../../products/storage.js?v=38"></script>
+  <script src="../../products/storage.js?v=45"></script>
   <script src="../../ledger.js?v=38"></script>
   <script src="../finance.js?v=38"></script>
   <script>
@@ -77,8 +77,8 @@
     function isSold(p){return Boolean(soldAtOf(p))}
     function soldItems(){return saved.filter(isSold).sort((a,b)=>String(soldAtOf(b)).localeCompare(String(soldAtOf(a)))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))}
     function activeItems(){return saved.filter(p=>!isSold(p))}
-    function filtered(){const q=$("query").value.toLowerCase().replace(/\s+/g,""),items=soldItems();if(!q)return items;return items.filter(p=>Object.values({name:p.name,brand:p.brand,code:measurementsOf(p).__productCode||p.code||"",size:p.size,price:SelectFinance.read(p).actual??p.price}).join(" ").toLowerCase().replace(/\s+/g,"").includes(q))}
-    async function loadSaved(){let message="";try{await SelectCloud.ready();const who=ShopLedger.owner();if(saved.some(p=>p._owner&&p._owner!==who)){saved=[];closeDetail();if(typeof closeEdit==="function")closeEdit();document.querySelector(".finance-dialog[open] button[type=button]")?.click()}const cloud=SelectCloud.user?await SelectCloud.listSaved({summary:true,view:"sold"}):null;ShopLedger.guard(who);if(SelectCloud.user&&!Array.isArray(cloud))throw Error("상품을 불러오지 못했습니다.");saved=(cloud??ShopLedger.read()).filter(ShopLedger.ordinary).map(p=>({...p,_owner:who}))}catch(error){message=error.message||"판매완료 상품을 불러오지 못했습니다."}$("soldTotal").textContent=saved.filter(isSold).length.toLocaleString("ko-KR")+"개";$("activeTotal").textContent=activeItems().length.toLocaleString("ko-KR")+"개";render();if(message){$("status").textContent=message;SelectCloud.setStatus(message)}return !message}
+    function filtered(){const q=$("query").value.toLowerCase().replace(/\s+/g,""),items=soldItems();if(!q)return items;return items.filter(p=>Object.values({location:measurementsOf(p).__storageLocation,name:p.name,brand:p.brand,code:measurementsOf(p).__productCode||p.code||"",size:p.size,price:SelectFinance.read(p).actual??p.price}).join(" ").toLowerCase().replace(/\s+/g,"").includes(q))}
+    async function loadSaved(){let message="";try{await SelectCloud.ready();const who=ShopLedger.owner();if(saved.some(p=>p._owner&&p._owner!==who)){saved=[];closeDetail();if(typeof closeEdit==="function")closeEdit();document.querySelector(".finance-dialog[open] button[type=button]")?.click()}const [cloud]=await Promise.all([SelectCloud.user?SelectCloud.listSaved({summary:true,view:"sold"}):null,window.ShopSpace?.init?.()]);ShopLedger.guard(who);if(SelectCloud.user&&!Array.isArray(cloud))throw Error("상품을 불러오지 못했습니다.");saved=(cloud??ShopLedger.read()).filter(ShopLedger.ordinary).map(p=>({...p,_owner:who}))}catch(error){message=error.message||"판매완료 상품을 불러오지 못했습니다."}$("soldTotal").textContent=saved.filter(isSold).length.toLocaleString("ko-KR")+"개";$("activeTotal").textContent=activeItems().length.toLocaleString("ko-KR")+"개";render();if(message){$("status").textContent=message;SelectCloud.setStatus(message)}return !message}
     let detailLoad=0;
     async function showDetail(index){
       const row=saved[index],seq=++detailLoad;if(!row)return;

@@ -127,6 +127,7 @@
       item:p.name, cost:unknown(p)?"":price(p).toLocaleString("ko-KR"),
       purchaseDate:date(p), vendor:f.vendor, brand:p.brand, note:f.purchaseNote, location:meta(p).__storageLocation
     };
+    window.ShopSpace?.setLocations?.(field(edit,"location"),values.location||"");
     for (const [k,v] of Object.entries(values)) field(edit,k).value = v ?? "";
     for (const k of ["item","brand","location"]) {
       const input = field(edit,k);
@@ -162,8 +163,9 @@
       if (token!==revision) return;
       const id = ledger.owner();
       if (owner!==id) resetOwner();
-      const products = await ledger.list({view:"purchases"});
+      const [products] = await Promise.all([ledger.list({view:"purchases"}),window.ShopSpace?.init?.()]);
       if (token!==revision || ledger.owner()!==id) return;
+      window.ShopSpace?.setLocations?.(field(add,"location"));
       data = products.filter(visible);
       owner = id;
       add.querySelector("fieldset").disabled = false;

@@ -119,10 +119,19 @@ https://www.instagram.com/selectshop343/`;
     Object.defineProperty(m,'__coverPath',{value:m.__productImage.path,configurable:true});
     m.__productImage=photo;
   }
-  window.ShopSpace={key,init,rpc,pack,prepare,hydrate,read,get profile(){return profile}};
+  const locationNames=()=>profile?.locations || ['1호점','2호점','창고'];
+  function setLocations(select,value=select.value){
+    const names=locationNames();
+    const options=[new Option(select.options[0].text,'',true)];
+    for(const name of names)options.push(new Option(name,name));
+    if(value&&!names.includes(value))options.push(new Option(value+' (기존)',value));
+    select.replaceChildren(...options);
+    select.value=value||'';
+  }
+  window.ShopSpace={locationNames,setLocations,key,init,rpc,pack,prepare,hydrate,read,get profile(){return profile}};
   document.addEventListener('DOMContentLoaded',()=>{
     const link=document.querySelector('[data-account]');
-    if(link)link.href=new URL('account/?app=41',root).href;
+    if(link)link.href=new URL('account/?app=45',root).href;
     cloud()?.ready().then(init).catch(e=>cloud().setStatus('매장 설정 확인 실패 · '+e.message));
   });
 })();

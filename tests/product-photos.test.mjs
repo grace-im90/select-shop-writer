@@ -325,3 +325,19 @@ test("sold listings omit the full description, captions, and history until the r
     assert.equal(a.requests.filter(q=>q.selection==="*").length,1);
   }finally{await a.close()}
 });
+test('custom locations are escaped, searchable, and stored on the correct product',async()=>{
+ const row=fixture(1);row.measurements.__storageLocation='옛 창고';
+ const a=harness([row]);
+ try{
+   await until(()=>a.images().length===1);
+   a.w.ShopSpace={prepare:async()=>null,locationNames:()=>['지하 A-3','<서울 & 본점>']};
+   await a.run('render()');
+   const select=a.w.document.querySelector('[data-storage-id="1"]');
+   assert.equal(select.value,'옛 창고');
+   assert.equal(select.options[3].textContent,'<서울 & 본점>');
+   select.value='지하 A-3';select.dispatchEvent(new a.w.Event('change',{bubbles:true}));
+   await until(()=>!select.disabled);
+   assert.equal(a.db.get('1').measurements.__storageLocation,'지하 A-3');
+   a.el('query').value='지하A-3';assert.equal(a.run('filtered().length'),1);
+ }finally{await a.close()}
+});

@@ -1,26 +1,28 @@
 (function () {
-  const locations = ["1호점", "2호점", "창고"];
+  const names = () => window.ShopSpace?.locationNames?.() || ["1호점", "2호점", "창고"];
   const pending = new Map();
 
   function locationOf(product) {
     const value = measurementsOf(product).__storageLocation;
-    return locations.includes(value) ? value : "";
+    return typeof value==="string" ? value : "";
   }
 
   function control(product) {
     const id = String(product.id);
     const value = pending.has(id) ? pending.get(id) : locationOf(product);
+    const locations = names();
     const label = [product.brand, product.name, "보관 위치"].filter(Boolean).join(" ");
     return `<select class="storage-location" data-storage-id="${esc(id)}" aria-label="${esc(label)}" ${pending.has(id) ? 'disabled aria-busy="true"' : ""}>
-      <option value="" disabled ${value ? "" : "selected"}>위치 선택</option>
-      ${locations.map(location => `<option value="${location}" ${value === location ? "selected" : ""}>${location}</option>`).join("")}
+      <option value="" ${value ? "" : "disabled selected"}>${value ? "미지정" : "위치 선택"}</option>
+      ${value && !locations.includes(value) ? `<option selected data-legacy value="${esc(value)}">${esc(value)} (기존)</option>` : ""}
+      ${locations.map(location => `<option value="${esc(location)}" ${value === location ? "selected" : ""}>${esc(location)}</option>`).join("")}
     </select>`;
   }
 
   async function change(select) {
     const id = select.dataset.storageId;
     const value = select.value;
-    if (!locations.includes(value) || pending.has(id)) return;
+    if ((value && !names().includes(value)) || pending.has(id)) return;
     const previous = saved.find(product => String(product.id) === id);
     if (!previous) return;
     pending.set(id, value);
@@ -39,7 +41,11 @@
       pending.delete(id);
       document.querySelectorAll("[data-storage-id]").forEach(control => {
         if (control.dataset.storageId !== id) return;
+        const old=control.querySelector('[data-legacy]');
+        if(old && old.value!==selected)old.remove();
         control.value = selected;
+        control.options[0].disabled=!selected;
+        control.options[0].textContent=selected?"미지정":"위치 선택";
         control.disabled = false;
         control.removeAttribute("aria-busy");
       });

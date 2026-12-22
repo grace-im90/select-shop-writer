@@ -8,7 +8,7 @@
    if(busy)return;
    busy=true;document.querySelectorAll('#dashboard button:not(dialog button)').forEach(b=>b.disabled=true);
    try{await action()}catch(e){show(e.message||'처리하지 못했습니다. 다시 시도하세요.',true)}
-   finally{busy=false;document.querySelectorAll('#dashboard button:not(dialog button)').forEach(b=>b.disabled=b.dataset.lock==='yes')}
+   finally{busy=false;document.querySelectorAll('#dashboard button:not(dialog button)').forEach(b=>b.disabled=b.dataset.lock==='yes'||(b.id==='addLocation'&&$('locationRows').children.length>=50))}
  }
  function button(text,action){
    const e=node('button',text,'light');e.type='button';e.onclick=()=>run(action);return e;
@@ -107,6 +107,7 @@ ${expires} (한국 시간)까지 한 번만 사용할 수 있어요. 다른 분�
    const p=await rpc('usage');
    $('dashboard').hidden=false;
    if(first){
+     if(Array.isArray(p.locations))setupLocations(p.locations);
      $('name').value=p.shop;$('insta').value=p.instagram;
      $('notice').value=p.notice??(p.manager?window.ShopDefaultNotice:'');
    }
@@ -172,6 +173,52 @@ ${expires} (한국 시간)까지 한 번만 사용할 수 있어요. 다른 분�
      row.append(desc,send,button('코드만 복사',()=>copy(i.code)),button('회수',()=>update('revoke',{code:i.code},'초대를 회수했습니다.')));
      $('invites').append(row,feedback,preview);
    }
+ }
+ function setupLocations(initial){
+   const box=$('locationRows'),status=$('locationStatus'),form=$('locationForm');
+   let previous=initial;
+   $('locations').hidden=false;
+   function mark(){
+     status.textContent='변경한 위치를 저장해 주세요.';
+     $('addLocation').disabled=box.children.length>=50;
+   }
+   function add(value){
+     const row=node('div','','locationRow'),field=node('input','');
+     field.type='text';field.value=value;field.maxLength=30;field.required=true;
+     field.placeholder='예) 창고 A-01';field.setAttribute('aria-label','보관 위치 이름');
+     row.append(field);
+     for(const [label,text,act] of [
+       ['위로 이동','↑',()=>{if(row.previousElementSibling)box.insertBefore(row,row.previousElementSibling)}],
+       ['아래로 이동','↓',()=>{if(row.nextElementSibling)box.insertBefore(row.nextElementSibling,row)}],
+       ['목록에서 삭제','삭제',()=>{if(box.children.length===1){field.value='';field.focus()}else row.remove()}]
+     ]){
+       const b=node('button',text,'light');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+       b.onclick=()=>{act();mark()};row.append(b);
+     }
+     box.append(row);return field;
+   }
+   previous.forEach(add);
+   $('addLocation').disabled=previous.length>=50;
+   $('addLocation').onclick=()=>{if(box.children.length<50){add('').focus();mark()}};
+   box.oninput=mark;
+   form.onsubmit=e=>{
+     e.preventDefault();
+     const fields=[...box.querySelectorAll('input')];
+     const locations=fields.map(el=>el.value.trim().normalize('NFC'));
+     const keys=locations.map(x=>x.toLowerCase());
+     const bad=keys.findIndex((x,i)=>!x||keys.indexOf(x)!==i);
+     if(bad>=0){fields[bad].focus();status.textContent='빈 이름이나 중복된 위치를 수정하세요.';return}
+     run(async()=>{
+       fields.forEach(f=>f.disabled=true);
+       try{
+         const data=await rpc('locations',{locations,previous});
+         previous=data.locations;fields.forEach((f,i)=>f.value=previous[i]);
+         status.textContent='보관 위치를 저장했습니다. 이미 열어 둔 상품 화면은 새로고침하세요.';
+       }catch(error){status.textContent=error.message}
+       finally{fields.forEach(f=>f.disabled=false)}
+     });
+   };
+   if(location.hash==='#locations')$('locations').scrollIntoView();
  }
  $('clean').onclick=()=>run(async()=>{
    const list=await rpc('unused');

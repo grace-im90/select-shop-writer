@@ -7,10 +7,10 @@ async function setup(t,manager=false,invites=[]){
   const dom=new JSDOM(source('account/index.html'),{url:'https://example.org/account/',runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,doc=w.document;
-  const m={id:'test',email:'demo@example.org',shop:'나의 가게',bytes:165000000,quota:200,plan:'free',notice:'기본 문구',instagram:'shop',manager};
+  const m={locations:['매장','창고'],id:'test',email:'demo@example.org',shop:'나의 가게',bytes:165000000,quota:200,plan:'free',notice:'기본 문구',instagram:'shop',manager};
   const requests=[];
   w.SelectCloud={user:m,ready:async()=>m,bindAuth:fn=>fn(m),setStatus(){},client:{rpc:async(_,args)=>{
-    requests.push(args);return {data:{...m,records:30,legacy:2,files:14,db:42000000,members:[m],invites}};
+    requests.push(args);if(args.action==='locations')m.locations=args.args.locations;return {data:{...m,records:30,legacy:2,files:14,db:42000000,members:[m],invites}};
   }}};
   w.eval(source('shop.js').replace('document.currentScript.src','"https://example.org/shop.js"'));
   w.eval(source('account/account.js'));
@@ -38,7 +38,7 @@ test('all ledger screens link to shop settings and load the storage adapter',()=
  for(const path of ['','products/','products/sold/','records/','purchases/','finance/']){
    const html=source(path+'index.html');
    assert.match(html,/data-account href=/);
-   assert.ok(html.includes('shop.js?v=41')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
+   assert.ok(html.includes('shop.js?v=45')&&html.indexOf('shop.js')<html.indexOf('cloud-core.js'));
  }
 });
 test('guest links point to a separate invite-only registration form',()=>{
@@ -107,4 +107,25 @@ test('invitation copies just the selected code with link, instructions and expir
  assert.match(text,/가입 방법/);
  assert.match(text,/2099/);
  assert.equal(text,el('invites').querySelectorAll('textarea')[1].value);
+});
+test('ordinary members edit and reorder locations, preserving old item values',async t=>{
+ const {el,w,requests}=await setup(t);
+ assert.equal(el('locations').hidden,false);
+ el('addLocation').click();
+ const rows=el('locationRows');
+ rows.lastChild.querySelector('input').value='지하 A-3';
+ rows.lastChild.querySelector('button').click();
+ rows.lastChild.lastChild.click();
+ rows.firstChild.querySelector('input').value='지하 A-3';
+ el('locationForm').requestSubmit();
+ assert.match(el('locationStatus').textContent,/중복/);
+ rows.firstChild.querySelector('input').value='서울 & 본점';
+ el('locationForm').requestSubmit();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(Array.from(requests.at(-1).args.locations),['서울 & 본점','지하 A-3']);
+ const select=w.document.createElement('select');
+ select.append(new w.Option('미지정',''));
+ w.ShopSpace.setLocations(select,'옛 창고');
+ assert.equal(select.value,'옛 창고');
+ assert.match(select.selectedOptions[0].textContent,/기존/);
 });

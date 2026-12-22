@@ -21,3 +21,11 @@ button.danger.light{background:#fff1f1;color:#a4272e}
 #invites [role=status]{color:#116557;margin:8px 0 0}
 #invites [role=status]:empty{display:none}
 @media(max-width:700px){#invites .row>div{flex-basis:100%}#invites .row{gap:6px}#invites button{font-size:13px;padding:10px}}
+#locations{scroll-margin-top:20px}
+#locationRows{display:grid;gap:8px;margin:16px 0}
+.locationRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px}
+.locationRow input{margin:0;min-width:0}
+.locationRow button{padding:10px;min-width:38px}
+.locationRow button:last-child{color:#a4272e;background:#fff1f1}
+#locationStatus{color:#116557;margin-bottom:0}
+@media(max-width:400px){.locationRow{gap:4px}.locationRow button{padding:9px 6px;min-width:32px}.locationRow input{padding:9px 6px}}
